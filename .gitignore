@@ -218,3 +218,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Private datasets
+data/
+datasets/
+private_images/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
