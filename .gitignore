@@ -223,6 +223,8 @@ __marimo__/
 .env
 .env.*
 !.env.example
+.venv/
+.venv_*/
 
 # Private datasets
 data/
