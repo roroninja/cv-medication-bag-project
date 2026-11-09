@@ -43,5 +43,15 @@ ANSWER_PNG_DIR=answer_png python build_report.py . <variants資料夾> <demo資�
 
 - `out/`：OCR 原始輸出文字
 - `report/`：含原始照片的逐張對照報告
+- `detection_png/`、`answer_png/`：匯出的 PNG（含原始照片）
 
-這兩個資料夾請不要提交或分享。
+這些資料夾請不要提交或分享。
+
+## 貢獻者
+
+| 貢獻者 | 負責內容 |
+| --- | --- |
+| [AndrewW031225](https://github.com/AndrewW031225) | 資料集、實驗評估、USR；測試規劃與執行 |
+| Claude（Anthropic，Claude Code） | 測試腳本、標準答案初稿（`gt.json`，待人工檢查）、計分、逐張對照報告、測試總結報告 |
+
+本資料夾的每個 commit 都以 `Co-authored-by: Claude <noreply@anthropic.com>` 標註 Claude 為共同作者。
