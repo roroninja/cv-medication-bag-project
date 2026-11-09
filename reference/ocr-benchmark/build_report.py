@@ -132,7 +132,74 @@ def fmt(v):
 
 
 gt = {Path(k).stem: (k, v) for k, v in json.load(open(bench / "gt.json", encoding="utf-8")).items()}
-results = {c: json.load(open(f, encoding="utf-8")) for c, _ in CFGS if (f := bench / "out" / f"{c}__clean.json").exists()}
+
+# PNG export mode: PNG_DIR=<folder> [SCAN_W=1000] -> every result file in out/, as lossless PNGs
+# at <folder>/<variant>/<engine>/<photo>.png, then stop (the HTML report is left untouched).
+import os  # noqa: E402
+if os.environ.get("PNG_DIR"):
+    W = int(os.environ.get("SCAN_W", "1000"))
+    pdir = Path(os.environ["PNG_DIR"])
+    for f in sorted((bench / "out").glob("*__*.json")):
+        cfg, variant = f.stem.split("__")
+        res = json.load(open(f, encoding="utf-8"))
+        (pdir / variant / cfg).mkdir(parents=True, exist_ok=True)
+        for stem, r in res.items():
+            im = cv2.imdecode(np.fromfile(str(vdir / variant / f"{stem}.jpg"), np.uint8), cv2.IMREAD_COLOR)
+            its, pii, _, _ = run_code(r["items"])
+            scan_picture(Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)), its, pii,
+                         pdir / variant / cfg / f"{stem}.png")
+        print("png", variant, cfg, len(res), flush=True)
+    sys.exit(0)
+
+# Answer-key PNG mode: ANSWER_PNG_DIR=<folder> -> one PNG per photo: original (left) | Claude's answer key (right).
+if os.environ.get("ANSWER_PNG_DIR"):
+    W = int(os.environ.get("SCAN_W", "1000"))
+    adir = Path(os.environ["ANSWER_PNG_DIR"]); adir.mkdir(parents=True, exist_ok=True)
+    ZH = {"en": "英文藥名 English name", "zh": "中文藥名 Chinese name", "freq": "頻率 Frequency",
+          "timing": "服用時機 Meal timing", "dose": "劑量 Dose", "total": "總量 Total qty", "days": "天數 Days"}
+    PZH = {"times_per_day": "一天幾次 Times/day", "dose_amount": "每次劑量 Dose/time",
+           "meal_relation": "飯前飯後 Meal", "days": "天數 Days"}
+    MEAL = {"before": "飯前 before", "after": "飯後 after", "with": "隨餐 with meal", "bedtime": "睡前 bedtime"}
+    fT, fH, fB, fS = (ImageFont.truetype(FONT, s) for s in (40, 27, 30, 22))
+    for stem, (fname, g) in gt.items():
+        im = load_img(stem)
+        s = W / im.width
+        left = im.resize((W, round(im.height * s)))
+        lines = [("T", "Claude 標準答案  Ground truth"), ("S", f"{fname} · {g.get('layout', '')} · 尚未人工檢查 not yet checked by a person"), ("gap", "")]
+        if g.get("dup_of"):
+            lines.append(("S", f"與 {g['dup_of']} 重複，不計分  duplicate of {g['dup_of']}, not scored"))
+        for f, lab in ZH.items():
+            if g.get(f):
+                lines.append(("H", lab))
+                lines += [("B", "  " + v) for v in g[f]]
+        exp = EXPECT.get(stem)
+        lines.append(("gap", ""))
+        if exp:
+            lines.append(("H", "解析器應讀出  Expected parser values"))
+            for (n, lab), v in zip(PZH.items(), exp):
+                vs = "—" if v is None else (MEAL.get(v, v) if isinstance(v, str) else f"{v:g}")
+                lines.append(("B", f"  {lab}: {vs}"))
+        else:
+            lines.append(("S", "解析器未評分（多種藥品或重複照片）  Parser not scored for this photo"))
+        font = {"T": fT, "H": fH, "B": fB, "S": fS}
+        step = {"T": 58, "H": 44, "B": 42, "S": 34, "gap": 18}
+        need = 50 + sum(step[k] for k, _ in lines)
+        H = max(left.height, need)
+        pic = Image.new("RGB", (W * 2 + 8, H), (235, 235, 235))
+        pic.paste(left, (0, 0))
+        panel = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(panel)
+        y = 40
+        for k, t in lines:
+            if k != "gap":
+                col = {"T": (20, 60, 140), "H": (110, 110, 110), "B": (20, 20, 20), "S": (120, 120, 120)}[k]
+                d.text((40, y), t, font=font[k], fill=col)
+            y += step[k]
+        pic.paste(panel, (W + 8, 0))
+        pic.save(adir / f"{stem}.png")
+        print("answer", stem, flush=True)
+    sys.exit(0)
+
+results ={c: json.load(open(f, encoding="utf-8")) for c, _ in CFGS if (f := bench / "out" / f"{c}__clean.json").exists()}
 engines = [(c, l) for c, l in CFGS if c in results]
 data = {}  # stem -> engine -> view data
 for stem, (fname, g) in gt.items():

@@ -29,7 +29,15 @@ python make_variants.py tests/test_images <variants資料夾>
 python run_engine.py paddle_v5_mobile <variants資料夾> out      # 其他設定見 run_engine.py
 python score.py . <demo資料夾>
 python build_report.py . <variants資料夾> <demo資料夾>
+
+# 匯出 PNG（無損，每張約 2000 px 寬）
+PNG_DIR=detection_png python build_report.py . <variants資料夾> <demo資料夾>
+#   -> detection_png/<clean|blur|dim|skew>/<引擎>/<照片>.png：左邊照片加偵測框，右邊辨識出的文字
+ANSWER_PNG_DIR=answer_png python build_report.py . <variants資料夾> <demo資料夾>
+#   -> answer_png/<照片>.png：左邊原始照片，右邊 Claude 標準答案與解析器應讀出的值
 ```
+
+`SCAN_W` 可調整每半邊的寬度（預設 1000 px）。
 
 ## 不在 repo 裡的東西（含個資）
 
