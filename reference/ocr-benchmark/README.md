@@ -1,0 +1,39 @@
+# OCR 測試（參考用）
+
+比較六種 OCR 設定在真實藥袋照片上的表現。結果與建議請看 [REPORT.zh-TW.md](REPORT.zh-TW.md)。
+
+## 檔案
+
+| 檔案 | 用途 |
+| --- | --- |
+| `REPORT.zh-TW.md` | 測試總結報告（中文） |
+| `findings.html` | 主要發現（英文，會放進逐張對照報告的開頭） |
+| `gt.json` | 標準答案：每張照片的藥名、頻率、劑量、總量、天數（Claude 撰寫，尚未人工檢查） |
+| `make_variants.py` | 產生正常、模糊、光線不足、歪斜四種版本的照片 |
+| `run_engine.py` | 用一種 OCR 設定跑所有照片；每張存檔一次，中斷後可接續 |
+| `run_all_linux.sh` | 依序跑完所有引擎，再計分並產生報告 |
+| `score.py` | 計分，輸出 `summary.csv` 和 `score_output.txt` |
+| `build_report.py` | 產生逐張對照報告（原圖、OCR 掃描結果、標準答案並排） |
+| `summary.csv`、`score_output.txt` | 2026-11-07 的測試結果 |
+
+## 怎麼跑
+
+需要 Python 3.12，每種引擎各一個虛擬環境（版本與本次測試相同）：
+
+- paddle：`paddleocr==3.7.0 paddlepaddle==3.2.0 paddlex==3.7.2 opencc-python-reimplemented rapidfuzz pillow`
+- rapid：`rapidocr-onnxruntime==1.4.4 onnxruntime opencv-python-headless opencc-python-reimplemented rapidfuzz pillow`
+- easy：`easyocr==1.7.2`，搭配 CPU 版 torch
+
+```bash
+python make_variants.py tests/test_images <variants資料夾>
+python run_engine.py paddle_v5_mobile <variants資料夾> out      # 其他設定見 run_engine.py
+python score.py . <demo資料夾>
+python build_report.py . <variants資料夾> <demo資料夾>
+```
+
+## 不在 repo 裡的東西（含個資）
+
+- `out/`：OCR 原始輸出文字
+- `report/`：含原始照片的逐張對照報告
+
+這兩個資料夾請不要提交或分享。
