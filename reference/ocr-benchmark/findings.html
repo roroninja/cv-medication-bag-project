@@ -1,10 +1,11 @@
 <h2>Findings</h2>
+<p class=sub>Scored on 2026-11-16 against the checked answer keys (gt.json v2, checked by a person). The OCR outputs are the same 2026-11-07 runs; only the answer keys changed.</p>
 <ol>
-<li><b>Keep PaddleOCR v5 mobile + Traditional conversion as the OCR.</b> It found 97.1% of key fields; the team's v5 server setup found 95.4%. Per photo, v5 mobile was better on 5, tied on 19 and worse on 2. The difference is small (ranges overlap), but v5 mobile is about 3× faster: about 2.5 s vs 9.1 s per photo on the same Ubuntu PC.</li>
-<li><b>Traditional conversion is required.</b> Without it, v5 mobile drops from 97.1% to 87.4%, the team setup from 95.4% to 83.3% and RapidOCR from 93.1% to 70.7%. Even the "Traditional" v5 setup outputs Simplified characters such as 锭.</li>
-<li><b>Blur is the main risk, not dim light or tilt.</b> v5 mobile: clean 97.1%, skew 95.4%, dim 93.1%, blur 80.5%. RapidOCR: 93.1 / 91.9 / 92.5 / 77.0%. Blur mostly loses the Chinese drug name (about 30% found). The app should check for blur and ask for a retake.</li>
-<li><b>Ruled out:</b> EasyOCR (82.2%, about 20 s per photo), PaddleOCR v3 Traditional (59.2%), and v5 detection + v3 recognition (71.3%).</li>
-<li><b>The parser is now the bottleneck, not the OCR.</b> With the best OCR, the demo parser gets only about 68–69% of fields right. Meal timing is right on just 5–15% of bags with every OCR engine, so fix the parser before tuning OCR further.</li>
+<li><b>Accuracy is a tie between the two v5 setups, so pick on speed: PaddleOCR v5 mobile + Traditional conversion.</b> The team's v5 server setup found 97.3% of key fields and v5 mobile 96.7%. Per photo, v5 mobile was better on 1, tied on 23 and worse on 2 (mean difference −0.5 points; the ranges overlap). v5 mobile is about 3× faster: about 2.5 s vs 9.1 s per photo on the same Ubuntu PC. If speed does not matter (for example a strong server), the team setup is equally good.</li>
+<li><b>Traditional conversion is required.</b> Without it, v5 mobile drops from 96.7% to 85.7%, the team setup from 97.3% to 81.3% and RapidOCR from 92.9% to 67.0%. Even the "Traditional" v5 setup outputs Simplified characters such as 锭.</li>
+<li><b>Blur is the main risk, not dim light or tilt.</b> v5 mobile: clean 96.7%, dim 95.6%, skew 95.1%, blur 80.2%. RapidOCR: 92.9 / 91.8 / 90.7 / 77.5%. Blur mostly loses the Chinese drug name (28% found with either engine). The app should check for blur and ask for a retake.</li>
+<li><b>Ruled out:</b> EasyOCR (85.7%, about 20 s per photo), PaddleOCR v3 Traditional (58.8%), and v5 detection + v3 recognition (74.2%).</li>
+<li><b>The parser is now the bottleneck, not the OCR.</b> With the best OCR, the demo parser gets only about 67–69% of bags fully right. Meal timing is right on just 5–10% of bags with the three best OCR engines, so fix the parser before tuning OCR further.</li>
 <li><b>Privacy gaps:</b> the demo's privacy filter does not mask doctor or pharmacist names. On table-style bags (for example 012) it also misses the patient's name and age printed below their labels. Visible in the scan pictures below.</li>
 </ol>
 <p class=sub>Machines: v5 mobile, RapidOCR, v3 and v5+v3 on clean photos ran on the Windows laptop; EasyOCR, the team setup and all blur/dim/skew runs ran on the Ubuntu PC (8 cores, 6 threads).</p>

@@ -19,6 +19,8 @@ sys.path.insert(0, str(demo))
 from core import parser as P  # noqa: E402  the demo's rule parser
 from core.ocr import rows_text, sort_reading_order  # noqa: E402
 from core.privacy import find_pii_items  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gt_format import CORE, load_flat, expect_table  # noqa: E402  gt.json v1 or v2
 
 cc = OpenCC("s2t")
 rep = bench / "report"
@@ -35,19 +37,11 @@ CFGS = [  # (config id, label) in display order
     ("easyocr_cht", "EasyOCR Traditional"),
 ]
 FIELDS = [("en", "English name"), ("zh", "Chinese name"), ("freq", "Frequency"), ("timing", "Meal timing"),
-          ("dose", "Dose"), ("total", "Total qty"), ("days", "Days")]
+          ("dose", "Dose"), ("total", "Total qty"), ("days", "Days"),
+          ("generic", "Generic name"), ("strength", "Strength")]  # last two: extra, not in the headline score
 PUNCT = re.compile(r"[\s,，、。:：;；/\\()（）\[\]【】「」<>\"'`~_|★※#*]+")
 
-# Claude's expected parser values (same table as score.py): times/day, dose, meal, days
-EXPECT = {
-    "001": (None, 1, "bedtime", 28), "002": (1, .5, "after", 30), "003": (2, 1, "after", 21), "004": (2, 1, "after", 28),
-    "005": (1, 1, "after", 28), "006": (1, .5, "after", 30), "007": (3, 1, "after", 21), "008": (2, 1, "after", 28),
-    "009": (2, 1, None, 7), "010": (None, 1, "after", 1), "011": (2, 1, None, 5), "012": (1, 1, "bedtime", 7),
-    "013": (2, 1, "after", 7), "014": (3, 1, "after", None), "016": (2, None, "after", 28), "017": (1, None, "bedtime", 28),
-    "018": (4, None, "after", 28), "019": (3, None, "after", 28), "020": (None, 1, None, 1), "022": (1, 1, "bedtime", 21),
-    "023": (1, 2, "bedtime", 8), "415E4D54-7A42-4456-B27F-36EC1EC26967": (4, 1, "after", 16),
-    "8941BE78-0AD3-4060-A3BF-A926D2A5E491": (1, 1, None, 30), "BD40B317-D27E-4F4B-A573-CE0E914F87BF": (1, 1, "after", 30),
-    "EF343937-9026-4AE1-9AE1-F1DC16CE288B": (4, 1, None, 28)}
+# Expected parser values (times/day, dose, meal, days) come from gt.json "meaning"; set after gt is loaded.
 PNAMES = [("times_per_day", "Times per day"), ("dose_amount", "Dose per time"),
           ("meal_relation", "Meal timing"), ("days", "Days")]
 
@@ -131,7 +125,8 @@ def fmt(v):
     return P.MEAL_ZH.get(v, str(v)) if isinstance(v, str) and v in P.MEAL_ZH else str(v)
 
 
-gt = {Path(k).stem: (k, v) for k, v in json.load(open(bench / "gt.json", encoding="utf-8")).items()}
+gt = load_flat(bench / "gt.json")  # stem -> (file name, flat entry; v2 original under "_v2")
+EXPECT = expect_table({s: g for s, (_, g) in gt.items()})
 
 # PNG export mode: PNG_DIR=<folder> [SCAN_W=1000] -> every result file in out/, as lossless PNGs
 # at <folder>/<variant>/<engine>/<photo>.png, then stop (the HTML report is left untouched).
@@ -155,44 +150,89 @@ if os.environ.get("PNG_DIR"):
 if os.environ.get("ANSWER_PNG_DIR"):
     W = int(os.environ.get("SCAN_W", "1000"))
     adir = Path(os.environ["ANSWER_PNG_DIR"]); adir.mkdir(parents=True, exist_ok=True)
-    ZH = {"en": "英文藥名 English name", "zh": "中文藥名 Chinese name", "freq": "頻率 Frequency",
-          "timing": "服用時機 Meal timing", "dose": "劑量 Dose", "total": "總量 Total qty", "days": "天數 Days"}
-    PZH = {"times_per_day": "一天幾次 Times/day", "dose_amount": "每次劑量 Dose/time",
-           "meal_relation": "飯前飯後 Meal", "days": "天數 Days"}
-    MEAL = {"before": "飯前 before", "after": "飯後 after", "with": "隨餐 with meal", "bedtime": "睡前 bedtime"}
-    fT, fH, fB, fS = (ImageFont.truetype(FONT, s) for s in (40, 27, 30, 22))
+    ZH = {"generic": "學名", "en": "英文藥名", "zh": "中文藥名", "strength": "含量", "freq": "頻率",
+          "timing": "服用時機", "dose": "每次劑量", "total": "總量", "days": "天數"}
+    SLOT = {"breakfast": "早", "lunch": "午", "dinner": "晚", "bedtime": "睡前"}
+    MEAL = {"before": "飯前", "after": "飯後", "with": "隨餐", "bedtime": "睡前"}
+    ROUTE = {"oral": "口服", "eye": "眼用"}
+    SITE = {"each_eye": "每眼", "right_eye": "右眼", "left_eye": "左眼", "both_eyes": "雙眼"}
+    fT, fH, fB, fS = (ImageFont.truetype(FONT, s) for s in (38, 25, 27, 21))
+    font = {"T": fT, "H": fH, "B": fB, "S": fS, "N": fS}
+    step = {"T": 54, "H": 36, "B": 36, "S": 30, "N": 30, "gap": 14}
+    col = {"T": (20, 60, 140), "H": (20, 60, 140), "B": (20, 20, 20), "S": (110, 110, 110), "N": (170, 90, 0)}
+
+    def wrap(kind, text, width=W - 70):
+        out, cur = [], ""
+        for ch in text:
+            if font[kind].getlength(cur + ch) > width:
+                out.append((kind, cur)); cur = "  " + ch
+            else:
+                cur += ch
+        return out + [(kind, cur)]
+
+    def num(v):
+        return "—" if v is None else (f"{v:g}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v))
+
+    def meaning_lines(m):
+        freq = []
+        if m["as_needed"]:
+            freq.append("需要時" + (f"（{m['as_needed_when']}）" if m.get("as_needed_when") else ""))
+        if m["times_per_day"]:
+            freq.append(f"一天{num(m['times_per_day'])}次")
+        if m["every_hours"]:
+            freq.append(f"每{num(m['every_hours'])}小時")
+        when = "、".join(SLOT[x] for x in m["slots"]) or "—"
+        dose = m["dose_unit"] if m["dose_amount"] is None and m["dose_unit"] else f"{num(m['dose_amount'])} {m['dose_unit'] or ''}"
+        total = f"{num(m['total_amount'])} {m['total_unit'] or ''}" if m["total_amount"] is not None else "—"
+        L = [f"途徑 {ROUTE.get(m['route'], m['route'])}" + (f"（{SITE.get(m['site'], m['site'])}）" if m.get("site") else "")
+             + f"   頻率 {'，'.join(freq) or '—'}",
+             f"時段 {when}   飯前後 {MEAL.get(m['meal'], '—') if m['meal'] else '—'}",
+             f"每次 {dose}   總量 {total}   天數 {num(m['days'])}"]
+        if m.get("max_per_day"):
+            L.append(f"每日最多 {num(m['max_per_day'])}")
+        return L
+
     for stem, (fname, g) in gt.items():
+        v2 = g.get("_v2")
+        if not v2:
+            sys.exit("ANSWER_PNG_DIR needs gt.json v2 (with 'drugs')")
         im = load_img(stem)
-        s = W / im.width
-        left = im.resize((W, round(im.height * s)))
-        lines = [("T", "Claude 標準答案  Ground truth"), ("S", f"{fname} · {g.get('layout', '')} · 尚未人工檢查 not yet checked by a person"), ("gap", "")]
-        if g.get("dup_of"):
-            lines.append(("S", f"與 {g['dup_of']} 重複，不計分  duplicate of {g['dup_of']}, not scored"))
-        for f, lab in ZH.items():
-            if g.get(f):
-                lines.append(("H", lab))
-                lines += [("B", "  " + v) for v in g[f]]
+        left = im.resize((W, round(im.height * W / im.width)))
+        lines = [("T", "標準答案 Ground truth"),
+                 ("S", f"{fname} · {v2.get('layout', '')} · " + ("已人工檢查" if v2.get("checked") else "尚未人工檢查 not yet checked")),
+                 ("gap", "")]
+        if v2.get("dup_of"):
+            lines.append(("S", f"與 {v2['dup_of']} 重複，不計分"))
+        for i, d in enumerate(v2["drugs"], 1):
+            if len(v2["drugs"]) > 1:
+                lines.append(("H", f"藥品 {i}"))
+            lines.append(("H", "照抄 printed（OCR 評分）"))
+            for f, vals in d["printed"].items():
+                lines += wrap("B", f"  {ZH.get(f, f)}：" + " ／ ".join(vals))
+            t = d["ticked"]
+            lines.append(("B", "  勾選：" + ("（沒有勾選格）" if t is None else ("、".join(t) or "（都沒勾）"))))
+            lines.append(("H", "統一 meaning（提醒用）"))
+            for x in meaning_lines(d["meaning"]):
+                lines += wrap("B", "  " + x)
+            lines.append(("gap", ""))
         exp = EXPECT.get(stem)
-        lines.append(("gap", ""))
         if exp:
-            lines.append(("H", "解析器應讀出  Expected parser values"))
-            for (n, lab), v in zip(PZH.items(), exp):
-                vs = "—" if v is None else (MEAL.get(v, v) if isinstance(v, str) else f"{v:g}")
-                lines.append(("B", f"  {lab}: {vs}"))
+            lines += wrap("S", "解析器應讀出：一天 {} 次，每次 {}，{}，{} 天".format(
+                num(exp[0]), num(exp[1]), MEAL.get(exp[2], "—") if exp[2] else "飯前後—", num(exp[3])))
         else:
-            lines.append(("S", "解析器未評分（多種藥品或重複照片）  Parser not scored for this photo"))
-        font = {"T": fT, "H": fH, "B": fB, "S": fS}
-        step = {"T": 58, "H": 44, "B": 42, "S": 34, "gap": 18}
+            lines.append(("S", "解析器不評分（多種藥品或重複照片）"))
+        if v2.get("note"):
+            lines.append(("gap", ""))
+            lines += wrap("N", "備註：" + v2["note"])
         need = 50 + sum(step[k] for k, _ in lines)
         H = max(left.height, need)
         pic = Image.new("RGB", (W * 2 + 8, H), (235, 235, 235))
         pic.paste(left, (0, 0))
-        panel = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(panel)
-        y = 40
+        panel = Image.new("RGB", (W, H), "white"); dr = ImageDraw.Draw(panel)
+        y = 36
         for k, t in lines:
             if k != "gap":
-                col = {"T": (20, 60, 140), "H": (110, 110, 110), "B": (20, 20, 20), "S": (120, 120, 120)}[k]
-                d.text((40, y), t, font=font[k], fill=col)
+                dr.text((36, y), t, font=font[k], fill=col[k])
             y += step[k]
         pic.paste(panel, (W + 8, 0))
         pic.save(adir / f"{stem}.png")
@@ -214,7 +254,7 @@ for stem, (fname, g) in gt.items():
         its, pii, meds, page = run_code(r["items"])
         scan_picture(im, its, pii, rep / "img" / f"{stem}__{c}.jpg")
         hits = key_hits(r["items"], g)
-        flat = [ok for v in hits.values() for _, ok in v]
+        flat = [ok for f, v in hits.items() if f in CORE for _, ok in v]  # headline: core fields only
         exp = EXPECT.get(stem)
         data[stem][c] = dict(
             sec=round(r["sec"], 1), n=len(its), n_pii=len(pii), err=bool(r.get("err")),
@@ -318,8 +358,8 @@ figure{{margin:0}} figcaption{{font-size:13px;color:var(--mute);margin-bottom:4p
 .meds{{font-size:13.5px}} .meds li{{margin:2px 0}} .legend span{{margin-right:12px}} pre{{background:var(--card);padding:10px;overflow-x:auto;font-size:12.5px;border:1px solid var(--line)}}
 </style></head><body><main>
 <h1>藥你安心 OCR benchmark</h1>
-<div class=sub>Run 2026-11-07 on CPU (Windows laptop i9-13900HX, then Ubuntu lab PC). {len(gt)} real bag photos ({sum(1 for _, (_, g) in gt.items() if not g.get('dup_of'))} unique). Ground truth = Claude's answer keys.</div>
-<div class=note><b>Read with care.</b> The answer keys were written by Claude and have not been checked by a person. The photos are real and unmasked; they show personal details. Keep this report local and do not commit or share it until the team decides how to handle the photos.</div>
+<div class=sub>Run 2026-11-07 on CPU (Windows laptop i9-13900HX, then Ubuntu lab PC). {len(gt)} real bag photos ({sum(1 for _, (_, g) in gt.items() if not g.get('dup_of'))} unique). Ground truth = answer keys drafted by Claude{' and checked by a person' if all(g.get('checked') for _, (_, g) in gt.items()) else ''}.</div>
+<div class=note><b>Read with care.</b> {'The answer keys were drafted by Claude and checked by a person.' if all(g.get('checked') for _, (_, g) in gt.items()) else 'The answer keys were written by Claude and have not been checked by a person.'} The photos are real and unmasked; they show personal details. Keep this report local and do not commit or share it until the team decides how to handle the photos.</div>
 {(bench / "findings.html").read_text(encoding="utf-8") if (bench / "findings.html").exists() else ""}
 
 <h2>1. Which OCR reads the bags best (original photos)</h2>

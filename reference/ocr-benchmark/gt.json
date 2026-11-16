@@ -1,29 +1,638 @@
 {
-"001.png":{"layout":"NCKU","en":["Ativan"],"zh":["安定文錠"],"freq":["需要時睡前使用"],"dose":["每次1錠"],"total":["28"],"days":["共28天"]},
-"002.png":{"layout":"Pharmacy-A","en":["DIOVAN80MG"],"zh":["得安穩膜衣錠80毫克"],"freq":["每日1次"],"timing":["飯後服用"],"dose":["0.5顆"],"total":["15.0"],"days":["30天"]},
-"003.png":{"layout":"NCKU","en":["ACC"],"zh":["祛痰寧發泡錠"],"freq":["每天2次"],"timing":["早晚飯後使用"],"dose":["每次1錠"],"total":["42"],"days":["共21天"]},
-"004.png":{"layout":"NCKU","en":["DONISON"],"zh":["樂爾爽錠"],"freq":["每天2次"],"timing":["早晚飯後使用"],"dose":["每次1錠"],"total":["56"],"days":["共28天"]},
-"005.png":{"layout":"NCKU","en":["Baktar"],"zh":["撲菌特錠"],"freq":["每天1次"],"timing":["早上飯後使用"],"dose":["每次1錠"],"total":["28"],"days":["共28天"]},
-"006.png":{"layout":"Pharmacy-A","en":["NEBILET"],"zh":["耐比洛錠5毫克"],"freq":["每日1次"],"timing":["飯後服用"],"dose":["0.5顆"],"total":["15.0"],"days":["30天"]},
-"007.png":{"layout":"NCKU","en":["Rowapraxin"],"zh":["柔瓦拉欣膜衣錠"],"freq":["每天3次"],"timing":["三餐飯後使用"],"dose":["每次1錠"],"total":["63"],"days":["共21天"]},
-"008.png":{"layout":"NCKU","en":["Kimodin"],"zh":["景樂寧膜衣錠"],"freq":["每天2次"],"timing":["早晚飯後使用"],"dose":["每次1錠"],"total":["56"],"days":["共28天"]},
-"009.jpg":{"layout":"TSGH-Penghu","en":["KlarithF.C.Tab500mg"],"zh":["克羅利黴素膜衣錠"],"freq":["每12小時使用一次"],"dose":["每次1粒"],"total":["14"],"days":["7天"]},
-"010.jpg":{"layout":"CCH","en":["CataflamTAB"],"zh":["克他服寧糖衣錠"],"freq":["發燒時"],"dose":["使用1粒"],"total":["9粒"],"days":["1天"]},
-"011.jpg":{"layout":"TSGH","en":["LOPEDINCAP2MG"],"zh":["易必寧膠囊"],"freq":["需要時每12小時使用一次"],"dose":["次1粒"],"total":["共10粒"],"days":["共5天"]},
-"012.jpg":{"layout":"MND-Clinic","en":["Xyzal5mg"],"zh":["驅異樂膜衣錠5毫克"],"freq":["每日1次睡前使用"],"dose":["每次1錠"],"total":["共7錠"],"days":["7日份"]},
-"013.jpg":{"layout":"MND-Clinic","en":["ActeinTab600mg"],"zh":["愛克痰發泡錠600毫克"],"freq":["1天2次"],"timing":["早晚使用"],"dose":["每次1錠"],"days":["7日份"]},
-"014.jpg":{"layout":"TSGH","en":["KASCOALTAB40MG"],"zh":["加斯克兒錠40毫克"],"freq":["每日三次"],"timing":["飯後使用"],"dose":["每次1粒"],"total":["共21粒"]},
-"015.jpg":{"layout":"Pharmacy-B-multi","en":["ALUDENETABLETS","SUMINCONTABLETS","GOWELLTABLETS","CEPHALEXINCAPSULES","SUZYMETABLETS90MG","SODICON-GTABLETS"],"freq":["需要時使用","每日三次"],"dose":["4.00"],"total":["12.0","6.0"]},
-"016.jpg":{"layout":"CSMU","en":["Ementineyedrop5ml"],"zh":["益美定眼藥水"],"freq":["每日二次"],"timing":["早晚飯後使用"],"dose":["每次適量"],"total":["共1瓶"],"days":["28天份"]},
-"017.jpg":{"layout":"CSMU","en":["Ginpolgel10g"],"zh":["晴瑩眼用凝膠"],"freq":["睡前使用一次"],"dose":["每次適量"],"total":["共1tub"],"days":["28天份"]},
-"018.jpg":{"layout":"CSMU","en":["Foxone0.02%"],"zh":["好視多眼用懸浮液"],"freq":["每日四次"],"timing":["早午晚飯後及睡前使用"],"dose":["每次適量"],"total":["共1瓶"],"days":["28天份"]},
-"019.jpg":{"layout":"CSMU","en":["Artificialtear10ml"],"zh":["五福滴視點眼液"],"freq":["每日三次"],"timing":["早午晚飯後使用"],"dose":["每次適量"],"total":["共1瓶"],"days":["28天份"]},
-"020.jpg":{"layout":"NCKU-crumpled","en":["BowkleanPowder"],"zh":["保可淨散劑"],"dose":["每次1包"],"total":["2"],"days":["共1天"]},
-"021.jpg":{"layout":"NCKU","dup_of":"007.png","en":["Rowapraxin"],"zh":["柔瓦拉欣膜衣錠"],"freq":["每天3次"],"timing":["三餐飯後使用"],"dose":["每次1錠"],"total":["63"],"days":["共21天"]},
-"022.jpg":{"layout":"NCKU","en":["HarnalidgeD"],"zh":["活路利淨D"],"freq":["每天1次"],"timing":["睡前使用"],"dose":["每次1錠"],"total":["21"],"days":["共21天"]},
-"023.jpg":{"layout":"NCKU-handwritten","en":["Sennapur"],"zh":["清立飄糖衣錠"],"freq":["每天1次"],"timing":["睡前使用"],"dose":["每次2錠"],"total":["16"],"days":["共8天"]},
-"415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg":{"layout":"CYCH","en":["APAP500mg"],"zh":["理冒伯樂止痛錠"],"freq":["一天四次"],"timing":["每三餐飯後及睡前使用"],"dose":["每次1粒"],"total":["64"],"days":["16"]},
-"8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg":{"layout":"Pharmacy-C","en":["LIVALO2mg"],"zh":["力清之錠"],"freq":["一天一次"],"dose":["1粒"],"total":["30.0"],"days":["30"]},
-"BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg":{"layout":"Pharmacy-D","en":["EURICONTAB.50MG"],"zh":["優力康錠50毫克"],"freq":["每日一次"],"timing":["飯後使用"],"dose":["1粒"],"total":["30.0"],"days":["30"]},
-"EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg":{"layout":"STM","en":["ArteLac10ml"],"zh":["愛特淚點眼液"],"freq":["每天4次"],"dose":["1滴"],"total":["1.0"],"days":["28日份"]}
+  "001.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "需要時（睡前）使用，沒有固定每日次數。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Lorazepam"],
+          "en": ["Ativan"],
+          "zh": ["安定文錠"],
+          "strength": ["0.5mg/tab", "0.5毫克"],
+          "freq": ["需要時"],
+          "timing": ["睡前使用"],
+          "dose": ["每次1錠"],
+          "total": ["共28錠"],
+          "days": ["共28天"]
+        },
+        "ticked": ["睡前"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": null, "every_hours": null, "as_needed": true, "as_needed_when": null, "slots": ["bedtime"], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 28, "total_unit": "顆", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "002.png": {
+    "layout": "Pharmacy-A",
+    "checked": true,
+    "note": "總量只印數字（15.0），單位依劑量推定為顆。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["VALSARTAN"],
+          "en": ["DIOVAN"],
+          "zh": ["得安穩膜衣錠"],
+          "strength": ["80MG", "80毫克"],
+          "freq": ["每日1次"],
+          "timing": ["飯後服用"],
+          "dose": ["每次服用0.5顆"],
+          "total": ["15.0"],
+          "days": ["30天"]
+        },
+        "ticked": ["飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": "after", "dose_amount": 0.5, "dose_unit": "顆", "total_amount": 15, "total_unit": "顆", "days": 30, "max_per_day": null}
+      }
+    ]
+  },
+  "003.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Acetylcysteine"],
+          "en": ["ACC"],
+          "zh": ["祛痰寧發泡錠"],
+          "strength": ["600mg/tab"],
+          "freq": ["每天2次"],
+          "timing": ["早晚飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共42錠"],
+          "days": ["共21天"]
+        },
+        "ticked": ["早上", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 42, "total_unit": "顆", "days": 21, "max_per_day": null}
+      }
+    ]
+  },
+  "004.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Prednisolone"],
+          "en": ["DONISON"],
+          "zh": ["樂爾爽錠"],
+          "strength": ["5mg/tab"],
+          "freq": ["每天2次"],
+          "timing": ["早晚飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共56錠"],
+          "days": ["共28天"]
+        },
+        "ticked": ["早上", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 56, "total_unit": "顆", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "005.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Sulfamethoxazole/Trimethoprim"],
+          "en": ["Baktar"],
+          "zh": ["撲菌特錠"],
+          "strength": ["400/80 mg/tab"],
+          "freq": ["每天1次"],
+          "timing": ["早上飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共28錠"],
+          "days": ["共28天"]
+        },
+        "ticked": ["早上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 28, "total_unit": "顆", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "006.png": {
+    "layout": "Pharmacy-A",
+    "checked": true,
+    "note": "總量只印數字（15.0），單位依劑量推定為顆。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["NEBIVOLOL"],
+          "en": ["NEBILET"],
+          "zh": ["耐比洛錠"],
+          "strength": ["5毫克"],
+          "freq": ["每日1次"],
+          "timing": ["飯後服用"],
+          "dose": ["每次服用0.5顆"],
+          "total": ["15.0"],
+          "days": ["30天"]
+        },
+        "ticked": ["飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": "after", "dose_amount": 0.5, "dose_unit": "顆", "total_amount": 15, "total_unit": "顆", "days": 30, "max_per_day": null}
+      }
+    ]
+  },
+  "007.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Pipoxolan"],
+          "en": ["Rowapraxin"],
+          "zh": ["柔瓦拉欣膜衣錠"],
+          "strength": ["10mg/tab"],
+          "freq": ["每天3次"],
+          "timing": ["三餐飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共63錠"],
+          "days": ["共21天"]
+        },
+        "ticked": ["早上", "中午", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 63, "total_unit": "顆", "days": 21, "max_per_day": null}
+      }
+    ]
+  },
+  "008.png": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Famotidine"],
+          "en": ["Kimodin"],
+          "zh": ["景樂寧膜衣錠"],
+          "strength": ["20mg/tab"],
+          "freq": ["每天2次"],
+          "timing": ["早晚飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共56錠"],
+          "days": ["共28天"]
+        },
+        "ticked": ["早上", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 56, "total_unit": "顆", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "009.jpg": {
+    "layout": "TSGH-Penghu",
+    "checked": true,
+    "note": "時段圖示沒有勾選格。總量欄只印數字，單位欄印「粒 TAB」。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["CLARITHROMYCIN"],
+          "en": ["Klarith F.C. Tab"],
+          "zh": ["克羅利黴素膜衣錠"],
+          "strength": ["500mg"],
+          "freq": ["每12小時使用一次"],
+          "dose": ["每次1粒"],
+          "total": ["14"],
+          "days": ["7天"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": 12, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 14, "total_unit": "顆", "days": 7, "max_per_day": null}
+      }
+    ]
+  },
+  "010.jpg": {
+    "layout": "CCH",
+    "checked": true,
+    "note": "發燒時使用；另印「每日最大劑量不超過8粒」。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Diclofenac"],
+          "en": ["Cataflam TAB."],
+          "zh": ["克他服寧糖衣錠"],
+          "strength": ["25mg/tab"],
+          "freq": ["發燒時"],
+          "dose": ["使用1粒"],
+          "total": ["9粒"],
+          "days": ["1天"]
+        },
+        "ticked": ["飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": null, "every_hours": null, "as_needed": true, "as_needed_when": "發燒 >38度", "slots": [], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 9, "total_unit": "顆", "days": 1, "max_per_day": 8}
+      }
+    ]
+  },
+  "011.jpg": {
+    "layout": "TSGH",
+    "checked": true,
+    "note": "「每次1粒」的「每」被紅色印章蓋住，所以只抄「次1粒」。另印「24小時內勿超過8顆膠囊」。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["LOPERAMIDE"],
+          "en": ["LOPEDIN CAP"],
+          "zh": ["易必寧膠囊"],
+          "strength": ["2 MG"],
+          "freq": ["需要時每12小時使用一次"],
+          "dose": ["次1粒"],
+          "total": ["共10粒"],
+          "days": ["共5天"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": 12, "as_needed": true, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 10, "total_unit": "顆", "days": 5, "max_per_day": 8}
+      }
+    ]
+  },
+  "012.jpg": {
+    "layout": "MND-Clinic",
+    "checked": true,
+    "note": "請確認：文字只寫「睡前使用」，但勾選格同時勾了「睡前」和「飯後」，所以 meal 填 after。",
+    "drugs": [
+      {
+        "printed": {
+          "en": ["Xyzal"],
+          "zh": ["驅異樂膜衣錠"],
+          "strength": ["5mg", "5毫克"],
+          "freq": ["每日1次"],
+          "timing": ["睡前使用"],
+          "dose": ["每次1錠"],
+          "total": ["共7錠"],
+          "days": ["7日份"]
+        },
+        "ticked": ["睡前", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["bedtime"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 7, "total_unit": "顆", "days": 7, "max_per_day": null}
+      }
+    ]
+  },
+  "013.jpg": {
+    "layout": "MND-Clinic",
+    "checked": true,
+    "note": "學名印到一半被截斷（Acetylcyste）。總量印在紙邊被切掉（共1?錠），看不清楚所以不記。飯後只來自勾選格。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Acetylcyste"],
+          "en": ["Actein Tab"],
+          "zh": ["愛克痰發泡錠"],
+          "strength": ["600mg", "600毫克"],
+          "freq": ["1天2次"],
+          "timing": ["早晚使用"],
+          "dose": ["每次1錠"],
+          "days": ["7日份"]
+        },
+        "ticked": ["早上", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 2, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": null, "total_unit": null, "days": 7, "max_per_day": null}
+      }
+    ]
+  },
+  "014.jpg": {
+    "layout": "TSGH",
+    "checked": true,
+    "note": "天數被紅色印章蓋住（共?天），所以不記；依總量推算應為7天。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["SIMETHICONE"],
+          "en": ["KASCOAL TAB"],
+          "zh": ["加斯克兒錠"],
+          "strength": ["40 MG", "40毫克"],
+          "freq": ["每日三次"],
+          "timing": ["飯後使用"],
+          "dose": ["每次1粒"],
+          "total": ["共21粒"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 21, "total_unit": "顆", "days": null, "max_per_day": null}
+      }
+    ]
+  },
+  "015.jpg": {
+    "layout": "Pharmacy-B-multi",
+    "checked": true,
+    "note": "一袋6種藥，表格式。藥名後引號內是廠商縮寫（\"H.S.\" 等），不抄。上方「白包/青包/夾鏈袋」選項都沒勾。",
+    "drugs": [
+      {
+        "printed": {
+          "en": ["ALUDENE TABLETS"],
+          "freq": ["需要時使用"],
+          "dose": ["4.00"],
+          "total": ["12.0"],
+          "days": ["3"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": null, "every_hours": null, "as_needed": true, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 4, "dose_unit": "顆", "total_amount": 12, "total_unit": "顆", "days": 3, "max_per_day": null}
+      },
+      {
+        "printed": {
+          "en": ["SUMINCON TABLETS"],
+          "freq": ["每日三次"],
+          "dose": ["1.00"],
+          "total": ["9.0"],
+          "days": ["3"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 9, "total_unit": "顆", "days": 3, "max_per_day": null}
+      },
+      {
+        "printed": {
+          "en": ["GOWELL TABLETS"],
+          "freq": ["每日三次"],
+          "dose": ["1.00"],
+          "total": ["9.0"],
+          "days": ["3"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 9, "total_unit": "顆", "days": 3, "max_per_day": null}
+      },
+      {
+        "printed": {
+          "en": ["CEPHALEXIN CAPSULES"],
+          "freq": ["每日三次"],
+          "dose": ["1.00"],
+          "total": ["9.0"],
+          "days": ["3"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 9, "total_unit": "顆", "days": 3, "max_per_day": null}
+      },
+      {
+        "printed": {
+          "en": ["SUZYME TABLETS"],
+          "strength": ["90MG"],
+          "freq": ["每日三次"],
+          "dose": ["1.00"],
+          "total": ["9.0"],
+          "days": ["3"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 9, "total_unit": "顆", "days": 3, "max_per_day": null}
+      },
+      {
+        "printed": {
+          "en": ["SODICON-G TABLETS"],
+          "freq": ["ST"],
+          "dose": ["1.00"],
+          "total": ["6.0"],
+          "days": ["6"]
+        },
+        "ticked": null,
+        "meaning": {"route": "oral", "site": null, "times_per_day": null, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 6, "total_unit": "顆", "days": 6, "max_per_day": null}
+      }
+    ]
+  },
+  "016.jpg": {
+    "layout": "CSMU",
+    "checked": true,
+    "note": "5ml/bt 是包裝容量，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Emedastin"],
+          "en": ["Ementin eye drop"],
+          "zh": ["益美定眼藥水"],
+          "strength": ["0.5mg/ml"],
+          "freq": ["每日二次"],
+          "timing": ["早晚飯後使用"],
+          "dose": ["每次適量"],
+          "total": ["共1瓶"],
+          "days": ["28天份"]
+        },
+        "ticked": ["眼用", "早上", "晚上", "飯後"],
+        "meaning": {"route": "eye", "site": "each_eye", "times_per_day": 2, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "dinner"], "meal": "after", "dose_amount": null, "dose_unit": "適量", "total_amount": 1, "total_unit": "瓶", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "017.jpg": {
+    "layout": "CSMU",
+    "checked": true,
+    "note": "tub＝軟管，統一為「支」。10g/tub 是包裝容量，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Carbomer"],
+          "en": ["Ginpol gel"],
+          "zh": ["睛瑩眼用凝膠"],
+          "strength": ["0.2%"],
+          "freq": ["睡前使用一次"],
+          "dose": ["每次適量"],
+          "total": ["1tub"],
+          "days": ["28天份"]
+        },
+        "ticked": ["眼用", "睡前"],
+        "meaning": {"route": "eye", "site": "each_eye", "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["bedtime"], "meal": null, "dose_amount": null, "dose_unit": "適量", "total_amount": 1, "total_unit": "支", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "018.jpg": {
+    "layout": "CSMU",
+    "checked": true,
+    "note": "只點右眼。英文名後的 0.02% 與 10ml/bt 不另抄（含量以學名行為準）。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["fluorometholone"],
+          "en": ["Foxone"],
+          "zh": ["好視多眼用懸浮液"],
+          "strength": ["0.2mg/ml"],
+          "freq": ["每日四次"],
+          "timing": ["早午晚飯後及睡前使用"],
+          "dose": ["每次適量"],
+          "total": ["共1瓶"],
+          "days": ["28天份"]
+        },
+        "ticked": ["眼用", "早上", "中午", "晚上", "睡前", "飯後"],
+        "meaning": {"route": "eye", "site": "right_eye", "times_per_day": 4, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner", "bedtime"], "meal": "after", "dose_amount": null, "dose_unit": "適量", "total_amount": 1, "total_unit": "瓶", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "019.jpg": {
+    "layout": "CSMU",
+    "checked": true,
+    "note": "「(須淚液檢查)」是括號備註，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Hydroxypropylmethylcellulose"],
+          "en": ["Artificial tear"],
+          "zh": ["五福滴視點眼液"],
+          "strength": ["5mg*10ml"],
+          "freq": ["每日三次"],
+          "timing": ["早午晚飯後使用"],
+          "dose": ["每次適量"],
+          "total": ["共1瓶"],
+          "days": ["28天份"]
+        },
+        "ticked": ["眼用", "早上", "中午", "晚上", "飯後"],
+        "meaning": {"route": "eye", "site": "each_eye", "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner"], "meal": "after", "dose_amount": null, "dose_unit": "適量", "total_amount": 1, "total_unit": "瓶", "days": 28, "max_per_day": null}
+      }
+    ]
+  },
+  "020.jpg": {
+    "layout": "NCKU-crumpled",
+    "checked": true,
+    "note": "檢查前用藥（紅色印章），依醫師指示服用，沒有固定時段；勾選格都沒勾。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Picosulfate Sod./Citric Acid Anhydrous/MgO"],
+          "en": ["Bowklean Powder"],
+          "zh": ["保可淨散劑"],
+          "strength": ["16.2g/pack"],
+          "freq": ["遵醫師處方使用"],
+          "dose": ["每次1包"],
+          "total": ["共2包"],
+          "days": ["共1天"]
+        },
+        "ticked": [],
+        "meaning": {"route": "oral", "site": null, "times_per_day": null, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": [], "meal": null, "dose_amount": 1, "dose_unit": "包", "total_amount": 2, "total_unit": "包", "days": 1, "max_per_day": null}
+      }
+    ]
+  },
+  "021.jpg": {
+    "layout": "NCKU",
+    "dup_of": "007.png",
+    "checked": true,
+    "note": "與 007 是同一種藥袋，不計分。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Pipoxolan"],
+          "en": ["Rowapraxin"],
+          "zh": ["柔瓦拉欣膜衣錠"],
+          "strength": ["10mg/tab"],
+          "freq": ["每天3次"],
+          "timing": ["三餐飯後使用"],
+          "dose": ["每次1錠"],
+          "total": ["共63錠"],
+          "days": ["共21天"]
+        },
+        "ticked": ["早上", "中午", "晚上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 3, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 63, "total_unit": "顆", "days": 21, "max_per_day": null}
+      }
+    ]
+  },
+  "022.jpg": {
+    "layout": "NCKU",
+    "checked": true,
+    "note": "",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["tamSULOSIN"],
+          "en": ["Harnalidge D"],
+          "zh": ["活路利淨D持續釋放口溶錠"],
+          "strength": ["0.2mg/tab", "0.2毫克"],
+          "freq": ["每天1次"],
+          "timing": ["睡前使用"],
+          "dose": ["每次1錠"],
+          "total": ["共21錠"],
+          "days": ["共21天"]
+        },
+        "ticked": ["睡前"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["bedtime"], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 21, "total_unit": "顆", "days": 21, "max_per_day": null}
+      }
+    ]
+  },
+  "023.jpg": {
+    "layout": "NCKU-handwritten",
+    "checked": true,
+    "note": "藥名旁有手寫「睡前」，手寫字不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Sennoside A+B"],
+          "en": ["Sennapur"],
+          "zh": ["清立飄糖衣錠"],
+          "strength": ["12.5mg/tab"],
+          "freq": ["每天1次"],
+          "timing": ["睡前使用"],
+          "dose": ["每次2錠"],
+          "total": ["共16錠"],
+          "days": ["共8天"]
+        },
+        "ticked": ["睡前"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["bedtime"], "meal": null, "dose_amount": 2, "dose_unit": "顆", "total_amount": 16, "total_unit": "顆", "days": 8, "max_per_day": null}
+      }
+    ]
+  },
+  "415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg": {
+    "layout": "CYCH",
+    "checked": true,
+    "note": "「(Fucole Paran)」是括號備註，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Acetaminophen"],
+          "en": ["APAP"],
+          "zh": ["理冒伯樂止痛錠"],
+          "strength": ["500mg/tab"],
+          "freq": ["一天四次"],
+          "timing": ["每三餐飯後及睡前使用"],
+          "dose": ["每次1粒"],
+          "total": ["64粒"],
+          "days": ["16"]
+        },
+        "ticked": ["早上", "中午", "晚上", "睡前", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 4, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner", "bedtime"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 64, "total_unit": "顆", "days": 16, "max_per_day": null}
+      }
+    ]
+  },
+  "8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg": {
+    "layout": "Pharmacy-C",
+    "checked": true,
+    "note": "「每次:1粒」和英文小字疊印在一起。「(28T/盒)」不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["PITAVASTATIN CALCIUM"],
+          "en": ["LIVALO"],
+          "zh": ["力清之錠"],
+          "strength": ["2.000 MG"],
+          "freq": ["一天一次"],
+          "dose": ["每次:1粒"],
+          "total": ["30.0"],
+          "days": ["30天"]
+        },
+        "ticked": ["早上"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast"], "meal": null, "dose_amount": 1, "dose_unit": "顆", "total_amount": 30, "total_unit": "顆", "days": 30, "max_per_day": null}
+      }
+    ]
+  },
+  "BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg": {
+    "layout": "Pharmacy-D",
+    "checked": true,
+    "note": "「1粒(包)」的「(包)」是括號，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["BENZBROMARONE"],
+          "en": ["EURICON TAB."],
+          "zh": ["優力康錠"],
+          "strength": ["50MG", "50毫克"],
+          "freq": ["每日一次"],
+          "timing": ["飯後使用"],
+          "dose": ["每次服用1粒"],
+          "total": ["30.0"],
+          "days": ["30"]
+        },
+        "ticked": ["內服藥", "早上", "飯後"],
+        "meaning": {"route": "oral", "site": null, "times_per_day": 1, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast"], "meal": "after", "dose_amount": 1, "dose_unit": "顆", "total_amount": 30, "total_unit": "顆", "days": 30, "max_per_day": null}
+      }
+    ]
+  },
+  "EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg": {
+    "layout": "STM",
+    "checked": true,
+    "note": "雙眼。10ml/Bot 是包裝容量，不抄。",
+    "drugs": [
+      {
+        "printed": {
+          "generic": ["Hydroxyethyl methylcellulose"],
+          "en": ["ArteLac"],
+          "zh": ["愛特淚點眼液"],
+          "freq": ["每天4次"],
+          "dose": ["每次1滴"],
+          "total": ["1.0瓶"],
+          "days": ["28日份"]
+        },
+        "ticked": ["早上", "中午", "晚上", "睡前"],
+        "meaning": {"route": "eye", "site": "both_eyes", "times_per_day": 4, "every_hours": null, "as_needed": false, "as_needed_when": null, "slots": ["breakfast", "lunch", "dinner", "bedtime"], "meal": null, "dose_amount": 1, "dose_unit": "滴", "total_amount": 1, "total_unit": "瓶", "days": 28, "max_per_day": null}
+      }
+    ]
+  }
 }

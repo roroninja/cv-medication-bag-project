@@ -1,34 +1,34 @@
-config                  var    hit+s2t    raw    sim         95%CI    sec err | en zh freq tim dose tot days
-paddle_v5_cht_team      clean    0.954  0.833  0.994  [0.92,0.98]   9.09   0 | 0.87 0.88 1.00 1.00 1.00 0.96 1.00
-paddle_v3_cht           clean    0.592  0.592  0.831  [0.49,0.72]   1.01   0 | 0.42 0.24 0.73 0.81 0.54 0.69 0.83
-paddle_v5det_v3chtrec   clean    0.713  0.713  0.913  [0.61,0.81]   4.24   0 | 0.52 0.36 0.81 1.00 0.77 0.77 0.92
-paddle_v5_mobile        clean    0.971  0.874  0.994  [0.94,0.99]   2.69   0 | 0.94 0.96 0.96 1.00 1.00 0.96 1.00
-paddle_v5_mobile        blur     0.805  0.695  0.948  [0.73,0.86]   2.17   0 | 0.87 0.32 0.92 0.88 0.73 0.92 1.00
-paddle_v5_mobile        dim      0.931  0.787  0.989  [0.88,0.97]   2.69   0 | 0.84 0.80 0.96 1.00 1.00 0.96 1.00
-paddle_v5_mobile        skew     0.954  0.862  0.992  [0.93,0.98]   2.74   0 | 0.81 0.96 1.00 1.00 1.00 0.96 1.00
-rapidocr_default        clean    0.931  0.707  0.988  [0.89,0.97]   4.84   0 | 0.90 0.80 1.00 0.88 0.96 0.96 1.00
-rapidocr_default        blur     0.770  0.626  0.929  [0.69,0.83]   2.54   0 | 0.90 0.28 0.85 0.75 0.73 0.89 0.96
-rapidocr_default        dim      0.925  0.701  0.980  [0.86,0.97]   3.13   0 | 0.94 0.84 1.00 0.94 0.85 0.92 1.00
-rapidocr_default        skew     0.919  0.701  0.980  [0.88,0.96]   3.06   0 | 0.87 0.76 1.00 0.94 0.92 0.96 1.00
-easyocr_cht             clean    0.822  0.822  0.947  [0.72,0.90]  20.07   0 | 0.52 0.76 0.89 0.94 0.89 0.92 0.96
+config                  var    hit+s2t    raw    sim         95%CI    sec err | en zh freq tim dose tot days | generic strength
+paddle_v5_cht_team      clean    0.973  0.813  0.993  [0.94,0.99]   9.09   0 | 1.00 0.92 1.00 1.00 0.96 0.96 0.96 | 0.96 0.94
+paddle_v3_cht           clean    0.588  0.588  0.828  [0.50,0.71]   1.01   0 | 0.45 0.32 0.71 0.78 0.48 0.63 0.81 | 0.21 0.41
+paddle_v5det_v3chtrec   clean    0.742  0.742  0.915  [0.65,0.84]   4.24   0 | 0.61 0.48 0.82 0.94 0.78 0.74 0.89 | 0.25 0.56
+paddle_v5_mobile        clean    0.967  0.857  0.991  [0.93,0.99]   2.69   0 | 0.97 0.92 0.96 1.00 1.00 0.96 0.96 | 0.92 0.91
+paddle_v5_mobile        blur     0.802  0.676  0.941  [0.73,0.85]   2.17   0 | 0.94 0.28 0.93 0.89 0.74 0.85 0.96 | 0.67 0.84
+paddle_v5_mobile        dim      0.956  0.769  0.990  [0.92,0.99]   2.69   0 | 0.94 0.88 0.96 1.00 1.00 0.96 0.96 | 0.92 0.94
+paddle_v5_mobile        skew     0.951  0.830  0.988  [0.91,0.98]   2.74   0 | 0.87 0.92 1.00 1.00 0.96 0.96 0.96 | 0.96 0.94
+rapidocr_default        clean    0.929  0.670  0.986  [0.89,0.96]   4.84   0 | 0.97 0.72 1.00 0.89 0.96 0.96 0.96 | 0.96 0.94
+rapidocr_default        blur     0.775  0.588  0.922  [0.69,0.83]   2.54   0 | 0.97 0.28 0.86 0.78 0.74 0.81 0.92 | 0.58 0.81
+rapidocr_default        dim      0.918  0.659  0.980  [0.86,0.96]   3.13   0 | 1.00 0.76 1.00 0.94 0.81 0.93 0.96 | 0.83 0.97
+rapidocr_default        skew     0.907  0.659  0.973  [0.84,0.95]   3.06   0 | 0.97 0.68 0.96 0.94 0.85 0.96 0.96 | 0.83 0.94
+easyocr_cht             clean    0.857  0.857  0.952  [0.76,0.93]  20.07   0 | 0.71 0.84 0.89 0.94 0.85 0.89 0.92 | 0.38 0.38
 
 Paired per-image vs team config (wins/ties/losses)
-paddle_v3_cht           clean  W  0 T  4 L 22 mean_diff -0.349
-paddle_v5det_v3chtrec   clean  W  0 T  8 L 18 mean_diff -0.239
-paddle_v5_mobile        clean  W  5 T 19 L  2 mean_diff +0.015
-rapidocr_default        clean  W  4 T 16 L  6 mean_diff -0.022
-easyocr_cht             clean  W  0 T 12 L 14 mean_diff -0.136
+paddle_v3_cht           clean  W  0 T  3 L 23 mean_diff -0.360
+paddle_v5det_v3chtrec   clean  W  0 T  7 L 19 mean_diff -0.221
+paddle_v5_mobile        clean  W  1 T 23 L  2 mean_diff -0.005
+rapidocr_default        clean  W  2 T 15 L  9 mean_diff -0.045
+easyocr_cht             clean  W  1 T 11 L 14 mean_diff -0.118
 
-Demo parser end-to-end on clean images (first med only; multi-drug 015 excluded)
+Demo parser end-to-end on clean images (single-drug photos only; multi-drug 015 and duplicate 021 excluded)
 paddle_v5_cht_team      raw  all=0.563 times_per_day=0.91 dose_amount=0.48 meal_relation=0.05 days=0.75
 paddle_v5_cht_team      s2t  all=0.690 times_per_day=1.00 dose_amount=0.90 meal_relation=0.05 days=0.75
 paddle_v3_cht           raw  all=0.609 times_per_day=0.91 dose_amount=0.48 meal_relation=0.40 days=0.62
 paddle_v3_cht           s2t  all=0.609 times_per_day=0.91 dose_amount=0.48 meal_relation=0.40 days=0.62
-paddle_v5det_v3chtrec   raw  all=0.655 times_per_day=0.91 dose_amount=0.67 meal_relation=0.30 days=0.71
-paddle_v5det_v3chtrec   s2t  all=0.655 times_per_day=0.91 dose_amount=0.67 meal_relation=0.30 days=0.71
-paddle_v5_mobile        raw  all=0.598 times_per_day=1.00 dose_amount=0.48 meal_relation=0.15 days=0.71
-paddle_v5_mobile        s2t  all=0.678 times_per_day=1.00 dose_amount=0.86 meal_relation=0.10 days=0.71
-rapidocr_default        raw  all=0.506 times_per_day=1.00 dose_amount=0.29 meal_relation=0.35 days=0.38
-rapidocr_default        s2t  all=0.586 times_per_day=1.00 dose_amount=0.81 meal_relation=0.15 days=0.38
-easyocr_cht             raw  all=0.655 times_per_day=1.00 dose_amount=0.71 meal_relation=0.30 days=0.58
-easyocr_cht             s2t  all=0.655 times_per_day=1.00 dose_amount=0.71 meal_relation=0.30 days=0.58
+paddle_v5det_v3chtrec   raw  all=0.644 times_per_day=0.91 dose_amount=0.67 meal_relation=0.25 days=0.71
+paddle_v5det_v3chtrec   s2t  all=0.644 times_per_day=0.91 dose_amount=0.67 meal_relation=0.25 days=0.71
+paddle_v5_mobile        raw  all=0.586 times_per_day=1.00 dose_amount=0.48 meal_relation=0.10 days=0.71
+paddle_v5_mobile        s2t  all=0.667 times_per_day=1.00 dose_amount=0.86 meal_relation=0.05 days=0.71
+rapidocr_default        raw  all=0.494 times_per_day=1.00 dose_amount=0.29 meal_relation=0.30 days=0.38
+rapidocr_default        s2t  all=0.575 times_per_day=1.00 dose_amount=0.81 meal_relation=0.10 days=0.38
+easyocr_cht             raw  all=0.644 times_per_day=1.00 dose_amount=0.71 meal_relation=0.25 days=0.58
+easyocr_cht             s2t  all=0.644 times_per_day=1.00 dose_amount=0.71 meal_relation=0.25 days=0.58

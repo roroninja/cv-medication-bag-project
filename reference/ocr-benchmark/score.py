@@ -9,9 +9,9 @@ sys.path.insert(0, str(demo))
 from core import parser as P  # noqa: E402  (the demo's real rule parser)
 
 cc = OpenCC("s2t")
-gt = json.load(open(b / "gt.json", encoding="utf-8"))
-gts = {Path(k).stem: v for k, v in gt.items()}
-FIELDS = ["en", "zh", "freq", "timing", "dose", "total", "days"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gt_format import CORE as FIELDS, EXTRA, load_flat, expect_table  # noqa: E402  (gt.json v1 or v2)
+gts = {stem: g for stem, (_, g) in load_flat(b / "gt.json").items()}
 CFG = ["paddle_v5_cht_team", "paddle_v3_cht", "paddle_v5det_v3chtrec", "paddle_v5_mobile", "rapidocr_default", "easyocr_cht"]
 VARS = ["clean", "blur", "dim", "skew"]
 PUNCT = re.compile(r"[\s,，、。:：;；/\\()（）\[\]【】「」<>\"'`~_|★※#*]+")
@@ -59,12 +59,14 @@ def image_score(items, g, s2t=True):
     hay = norm("".join(rs), s2t)
     lines = [norm(i["t"], s2t) for i in items]
     hits, sims, byf = [], [], {}
-    for f in FIELDS:
+    for f in FIELDS + EXTRA:  # headline hits/sims use the 7 core fields only; extras only per field
         for k in g.get(f, []):
             n = norm(k, True)
             ok = n in hay or any(n in l for l in lines)
-            hits.append(ok); byf.setdefault(f, []).append(ok)
-            sims.append(max(0.0, 1 - sellers(n, hay) / len(n)) if hay else 0.0)
+            byf.setdefault(f, []).append(ok)
+            if f in FIELDS:
+                hits.append(ok)
+                sims.append(max(0.0, 1 - sellers(n, hay) / len(n)) if hay else 0.0)
     return hits, sims, byf
 
 
@@ -105,10 +107,10 @@ for cfg in CFG:
 keys = list(dict.fromkeys(k for r in summary for k in r))
 with open(b / "summary.csv", "w", newline="", encoding="utf-8-sig") as f:
     w = csv.DictWriter(f, fieldnames=keys); w.writeheader(); w.writerows(summary)
-print(f"{'config':24s}{'var':6s}{'hit+s2t':>8s}{'raw':>7s}{'sim':>7s}{'95%CI':>14s}{'sec':>7s} err | en zh freq tim dose tot days")
+print(f"{'config':24s}{'var':6s}{'hit+s2t':>8s}{'raw':>7s}{'sim':>7s}{'95%CI':>14s}{'sec':>7s} err | en zh freq tim dose tot days | generic strength")
 for r in summary:
     print(f"{r['cfg']:24s}{r['variant']:6s}{r['hit_s2t']:8.3f}{r['hit_raw']:7.3f}{r['sim']:7.3f}  [{r['img_lo']:.2f},{r['img_hi']:.2f}]{(r['sec_median'] or 0):7.2f} {r['errors']:3d} | "
-          + " ".join(f"{r.get('f_'+k, 0):.2f}" for k in FIELDS))
+          + " ".join(f"{r.get('f_'+k, 0):.2f}" for k in FIELDS) + " | " + " ".join(f"{r.get('f_'+k, 0):.2f}" for k in EXTRA))
 
 # paired comparison on clean + overall against the team's configuration
 base = "paddle_v5_cht_team"
@@ -123,17 +125,9 @@ for cfg in CFG:
             print(f"{cfg:24s}{v:6s} W{sum(x > 0 for x in d):3d} T{sum(x == 0 for x in d):3d} L{sum(x < 0 for x in d):3d} mean_diff {st.mean(d):+.3f}")
 
 # End-to-end: feed OCR rows into the demo's actual rule parser, with and without s2t.
-print("\nDemo parser end-to-end on clean images (first med only; multi-drug 015 excluded)")
+print("\nDemo parser end-to-end on clean images (single-drug photos only; multi-drug 015 and duplicate 021 excluded)")
 FMAP = {"times_per_day": lambda g: None}
-EXPECT = {  # times_per_day, dose_amount, meal_relation, days
- "001": (None, 1, "bedtime", 28), "002": (1, .5, "after", 30), "003": (2, 1, "after", 21), "004": (2, 1, "after", 28),
- "005": (1, 1, "after", 28), "006": (1, .5, "after", 30), "007": (3, 1, "after", 21), "008": (2, 1, "after", 28),
- "009": (2, 1, None, 7), "010": (None, 1, "after", 1), "011": (2, 1, None, 5), "012": (1, 1, "bedtime", 7),
- "013": (2, 1, "after", 7), "014": (3, 1, "after", None), "016": (2, None, "after", 28), "017": (1, None, "bedtime", 28),
- "018": (4, None, "after", 28), "019": (3, None, "after", 28), "020": (None, 1, None, 1), "022": (1, 1, "bedtime", 21),
- "023": (1, 2, "bedtime", 8), "415E4D54-7A42-4456-B27F-36EC1EC26967": (4, 1, "after", 16),
- "8941BE78-0AD3-4060-A3BF-A926D2A5E491": (1, 1, None, 30), "BD40B317-D27E-4F4B-A573-CE0E914F87BF": (1, 1, "after", 30),
- "EF343937-9026-4AE1-9AE1-F1DC16CE288B": (4, 1, None, 28)}
+EXPECT = expect_table(gts)  # times_per_day, dose_amount, meal_relation, days (from gt.json "meaning")
 NAMES = ["times_per_day", "dose_amount", "meal_relation", "days"]
 for cfg in CFG:
     d = load(cfg, "clean")
