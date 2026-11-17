@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的用藥</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="wrap">
+  <h1>{{ user.display_name }}，您好</h1>
+  <p class="muted" id="now"></p>
+
+  <a class="btn" href="/camera?t={{ user.token }}">📷 拍藥袋</a>
+
+  <div class="card" id="next-card" style="display:none">
+    <div class="muted">下一次吃藥</div>
+    <div style="font-size:2.2rem;font-weight:900" id="next-time"></div>
+    <div id="next-names" style="font-size:1.2rem"></div>
+  </div>
+
+  <h2>今天的藥</h2>
+  <div class="card" id="today"><div class="spinner"></div></div>
+
+  <h2>正在吃的藥</h2>
+  <div class="card" id="meds"></div>
+
+  <details class="card">
+    <summary>用餐時間設定（提醒會依這個時間換算）</summary>
+    <div class="grid2" style="margin-top:8px">
+      <div><label>早餐</label><input type="time" id="m-breakfast"></div>
+      <div><label>午餐</label><input type="time" id="m-lunch"></div>
+      <div><label>晚餐</label><input type="time" id="m-dinner"></div>
+      <div><label>睡覺</label><input type="time" id="m-bedtime"></div>
+    </div>
+    <button class="btn secondary" onclick="saveMeals()">儲存</button>
+    <p class="muted">修改後，之後新建立的藥袋會套用新時間。</p>
+  </details>
+
+  <details class="card">
+    <summary>家屬與 Demo 工具</summary>
+    <a class="btn secondary" href="/family/{{ user.token }}" target="_blank">👨‍👩‍👧 開啟家屬頁面</a>
+    <button class="btn secondary" onclick="demoTrigger()">⏱️ 一分鐘後觸發提醒（Demo）</button>
+    <p class="muted">{% if line_enabled %}有綁定 LINE 的帳號會同時收到 LINE 推播。{% else %}目前為網頁 Demo 模式，提醒會顯示在這個頁面並用語音念出來。{% endif %}</p>
+    <p class="muted">提醒流程：準時提醒 → 沒按「我吃了」，隔一段時間再提醒 → 仍沒回應就通知家屬。</p>
+  </details>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="card">
+    <div style="font-size:3rem">⏰</div>
+    <div class="big" id="ov-title">吃藥時間到了</div>
+    <div class="meds" id="ov-meds"></div>
+    <button class="btn" id="ov-taken">✅ 我吃了</button>
+    <button class="btn secondary" onclick="hideOv()">等一下</button>
+  </div>
+</div>
+
+<script>
+const T = {{ user.token|tojson }};
+let lastNote = 0, voiceReady = false;
+const statusZh = {taken:"已吃", pending:"還沒吃", missed:"沒回應", expired:"已過時"};
+
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; u.rate = 0.9;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+document.addEventListener("click", ()=>{ if(!voiceReady){ voiceReady=true; speak(""); } }, {once:true});
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
+                                      body:JSON.stringify({t:T, ...body})} : {});
+  return r.json();
+}
+
+async function load(){
+  const d = await api(`/api/today?t=${encodeURIComponent(T)}`);
+  document.getElementById("now").textContent = "現在時間 " + d.now.slice(5);
+  for(const k of ["breakfast","lunch","dinner","bedtime"]) document.getElementById("m-"+k).value = d.meals[k];
+  // 依時間合併
+  const groups = {};
+  for(const x of d.doses){ (groups[x.scheduled_at] ||= []).push(x); }
+  const keys = Object.keys(groups).sort();
+  const box = document.getElementById("today");
+  if(!keys.length){ box.innerHTML = '<p>今天沒有要吃的藥。點上面「拍藥袋」新增。</p>'; }
+  else box.innerHTML = keys.map(k=>{
+    const g = groups[k]; const st = g.every(x=>x.status==="taken") ? "taken" :
+      (g.some(x=>x.status==="missed") ? "missed" : (g.some(x=>x.status==="pending") ? "pending" : g[0].status));
+    const canTake = st==="pending" || st==="missed";
+    return `<div class="dose"><div class="time">${k.slice(11)}</div>
+      <div class="names">${g.map(x=>`<b>${esc(x.name)}</b>`).join("")}
+      <span class="badge ${st}">${statusZh[st]}</span> <span class="muted">${esc(g[0].label||"")}</span></div>
+      ${canTake ? `<button class="btn small" onclick="taken('${k}')">我吃了</button>` : ""}</div>`;
+  }).join("");
+  const next = keys.find(k=>k >= d.now && groups[k].some(x=>x.status==="pending"));
+  const nc = document.getElementById("next-card");
+  if(next){ nc.style.display=""; document.getElementById("next-time").textContent = next.slice(11);
+    document.getElementById("next-names").textContent = groups[next].map(x=>x.name).join("、"); }
+  else nc.style.display="none";
+  document.getElementById("meds").innerHTML = d.meds.length ? d.meds.map(m=>`
+    <div class="dose"><div class="names"><b>${esc(m.name)}</b>
+      <div class="muted">${esc(m.summary.split("：").slice(1).join("："))}</div>
+      <div class="muted">提醒：${m.times.map(t=>t.time).join("、")||"需要時服用"}${m.end_date?`（到 ${m.end_date.slice(5)}）`:""}</div></div>
+      <button class="btn small secondary" onclick="stopMed(${m.id})">停用</button></div>`).join("")
+    : '<p class="muted">還沒有藥品。</p>';
+}
+
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function taken(at){ await api("/api/taken", {at}); hideOv(); speak("好的，已經幫您記錄"); load(); }
+async function saveMeals(){
+  const meals = {}; for(const k of ["breakfast","lunch","dinner","bedtime"]) meals[k] = document.getElementById("m-"+k).value;
+  await api("/api/settings", {meals}); alert("已儲存");
+}
+async function stopMed(id){ if(confirm("確定不再提醒這個藥？")){ await api("/api/med/stop", {med_id:id}); load(); } }
+async function demoTrigger(){
+  const r = await api("/api/demo/trigger", {});
+  alert(r.count ? `已安排 ${r.at.slice(11)} 提醒（約一分鐘後，請留在這個頁面）` : "請先拍藥袋建立藥品");
+  load();
+}
+function hideOv(){ document.getElementById("ov").classList.remove("show"); }
+
+async function poll(){
+  try{
+    const d = await api(`/api/notifications?t=${encodeURIComponent(T)}&audience=elder&since=${lastNote}`);
+    for(const n of d.items){
+      lastNote = Math.max(lastNote, n.id);
+      if(n.kind==="reminder" && !first){
+        document.getElementById("ov-title").textContent = n.payload.attempt>1 ? "再提醒您一次" : "吃藥時間到了";
+        document.getElementById("ov-meds").innerHTML = n.payload.meds.map(esc).join("<br>");
+        document.getElementById("ov-taken").onclick = ()=>taken(n.payload.at);
+        document.getElementById("ov").classList.add("show");
+        if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]);
+        speak(n.text + "。吃完請按我吃了。");
+        load();
+      }
+    }
+  }catch(e){}
+  first = false;
+}
+let first = true;
+load(); poll(); setInterval(poll, 8000); setInterval(load, 60000);
+</script>
+</body></html>

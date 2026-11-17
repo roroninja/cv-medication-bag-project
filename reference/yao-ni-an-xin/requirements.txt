@@ -1,0 +1,13 @@
+# 建議 Python 3.10 ~ 3.12
+flask>=3.0
+opencv-python>=4.8      # 含 SIFT、QR code、條碼偵測
+numpy
+requests
+pillow                  # 產生模擬藥袋用
+rapidocr_onnxruntime    # OCR（PaddleOCR 模型的 ONNX 版，pip 安裝即附模型，CPU 即可）
+rapidfuzz               # 藥名模糊比對（沒裝會自動改用較慢的 difflib）
+tzdata                  # Windows 時區資料
+
+# 選用：
+# paddleocr paddlepaddle   # 想用繁中專用模型時（OCR_BACKEND=paddleocr）
+# pytesseract              # 備援 OCR，需另裝 Tesseract 與 chi_tra 語言檔
