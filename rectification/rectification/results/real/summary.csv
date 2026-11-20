@@ -1,0 +1,5 @@
+﻿variant,n_photos,skew_mean,skew_std
+original,27,1.1937,1.2156
+rect_naive,27,1.1407,1.2548
+rectified,27,1.1359,1.2448
+enhanced,27,1.1663,1.3167

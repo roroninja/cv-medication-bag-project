@@ -1,0 +1,109 @@
+﻿photo,quality_ok,retake_reason,detect_method,detect_ms,rectify_ms,enhance_ms,variant,n_lines,skew_mean,skew_std,aspect,aspect_method
+001.png,True,,paper,25.7,7.0,211.0,original,20,1.14,1.07,,
+001.png,True,,paper,25.7,7.0,211.0,rect_naive,21,0.68,1.2,1.2548,naive
+001.png,True,,paper,25.7,7.0,211.0,rectified,21,0.68,1.2,1.2548,naive (focal length implausible)
+001.png,True,,paper,25.7,7.0,211.0,enhanced,20,0.72,0.96,1.2548,naive (focal length implausible)
+002.png,True,,paper,16.1,6.8,98.2,original,11,1.2,1.4,,
+002.png,True,,paper,16.1,6.8,98.2,rect_naive,16,2.34,0.87,1.2915,naive
+002.png,True,,paper,16.1,6.8,98.2,rectified,17,2.38,0.78,1.3,zhang_he
+002.png,True,,paper,16.1,6.8,98.2,enhanced,7,2.27,1.21,1.3,zhang_he
+003.png,True,,paper,181.6,6.7,86.0,original,15,1.51,1.46,,
+003.png,True,,paper,181.6,6.7,86.0,rect_naive,26,1.57,1.54,1.3096,naive
+003.png,True,,paper,181.6,6.7,86.0,rectified,26,1.57,1.54,1.3096,naive (focal length implausible)
+003.png,True,,paper,181.6,6.7,86.0,enhanced,16,1.52,1.71,1.3096,naive (focal length implausible)
+004.png,True,,paper,14.4,7.1,104.7,original,18,0.96,1.2,,
+004.png,True,,paper,14.4,7.1,104.7,rect_naive,18,0.7,0.93,1.2309,naive
+004.png,True,,paper,14.4,7.1,104.7,rectified,18,0.87,1.29,1.2471,zhang_he
+004.png,True,,paper,14.4,7.1,104.7,enhanced,18,0.86,1.31,1.2471,zhang_he
+005.png,True,,paper,13.7,7.1,108.8,original,19,0.81,0.93,,
+005.png,True,,paper,13.7,7.1,108.8,rect_naive,20,0.69,0.58,1.2359,naive
+005.png,True,,paper,13.7,7.1,108.8,rectified,20,0.72,0.65,1.2555,zhang_he
+005.png,True,,paper,13.7,7.1,108.8,enhanced,22,0.82,0.93,1.2555,zhang_he
+006.png,True,,paper,15.2,6.7,89.8,original,16,1.2,1.42,,
+006.png,True,,paper,15.2,6.7,89.8,rect_naive,21,0.92,0.91,1.31,naive
+006.png,True,,paper,15.2,6.7,89.8,rectified,21,0.92,0.91,1.31,naive (focal length implausible)
+006.png,True,,paper,15.2,6.7,89.8,enhanced,6,1.28,1.79,1.31,naive (focal length implausible)
+007.png,True,,paper,14.7,7.3,97.3,original,19,1.91,0.75,,
+007.png,True,,paper,14.7,7.3,97.3,rect_naive,18,0.36,0.47,1.25,naive
+007.png,True,,paper,14.7,7.3,97.3,rectified,18,0.36,0.47,1.2478,zhang_he
+007.png,True,,paper,14.7,7.3,97.3,enhanced,20,0.95,1.06,1.2478,zhang_he
+008.png,True,,paper,14.2,7.3,99.6,original,17,0.77,0.65,,
+008.png,True,,paper,14.2,7.3,99.6,rect_naive,19,1.07,1.0,1.2417,naive
+008.png,True,,paper,14.2,7.3,99.6,rectified,20,0.85,0.52,1.2296,zhang_he
+008.png,True,,paper,14.2,7.3,99.6,enhanced,18,1.07,0.99,1.2296,zhang_he
+009.jpg,True,,full_frame,12.0,7.6,96.6,original,22,0.65,0.7,,
+009.jpg,True,,full_frame,12.0,7.6,96.6,rect_naive,23,0.58,0.74,1.2376,naive
+009.jpg,True,,full_frame,12.0,7.6,96.6,rectified,23,0.58,0.74,1.2376,affine
+009.jpg,True,,full_frame,12.0,7.6,96.6,enhanced,2,1.3,1.3,1.2376,affine
+010.jpg,True,,full_frame,11.4,6.5,90.0,original,12,1.27,1.64,,
+010.jpg,True,,full_frame,11.4,6.5,90.0,rect_naive,10,1.77,2.51,1.3739,naive
+010.jpg,True,,full_frame,11.4,6.5,90.0,rectified,10,1.77,2.51,1.3739,affine
+010.jpg,True,,full_frame,11.4,6.5,90.0,enhanced,3,0.43,0.24,1.3739,affine
+011.jpg,True,,full_frame,12.0,7.5,97.6,original,23,1.14,1.02,,
+011.jpg,True,,full_frame,12.0,7.5,97.6,rect_naive,23,1.16,1.03,1.23,naive
+011.jpg,True,,full_frame,12.0,7.5,97.6,rectified,23,1.16,1.03,1.23,affine
+011.jpg,True,,full_frame,12.0,7.5,97.6,enhanced,17,0.97,0.81,1.23,affine
+012.jpg,True,,full_frame,14.5,6.9,95.5,original,18,0.56,0.91,,
+012.jpg,True,,full_frame,14.5,6.9,95.5,rect_naive,17,0.54,0.69,1.2883,naive
+012.jpg,True,,full_frame,14.5,6.9,95.5,rectified,17,0.54,0.69,1.2883,affine
+012.jpg,True,,full_frame,14.5,6.9,95.5,enhanced,17,0.67,0.93,1.2883,affine
+013.jpg,True,,full_frame,11.7,7.0,122.0,original,16,1.36,1.69,,
+013.jpg,True,,full_frame,11.7,7.0,122.0,rect_naive,19,1.43,1.87,1.2665,naive
+013.jpg,True,,full_frame,11.7,7.0,122.0,rectified,19,1.43,1.87,1.2665,affine
+013.jpg,True,,full_frame,11.7,7.0,122.0,enhanced,17,1.24,1.53,1.2665,affine
+014.jpg,True,,full_frame,14.0,7.0,116.1,original,23,1.06,1.4,,
+014.jpg,True,,full_frame,14.0,7.0,116.1,rect_naive,21,1.17,1.48,1.2665,naive
+014.jpg,True,,full_frame,14.0,7.0,116.1,rectified,21,1.17,1.48,1.2665,affine
+014.jpg,True,,full_frame,14.0,7.0,116.1,enhanced,15,0.8,1.11,1.2665,affine
+015.jpg,True,,full_frame,11.7,8.0,104.2,original,15,1.02,1.29,,
+015.jpg,True,,full_frame,11.7,8.0,104.2,rect_naive,16,0.99,1.37,1.2319,naive
+015.jpg,True,,full_frame,11.7,8.0,104.2,rectified,16,0.99,1.37,1.2319,affine
+015.jpg,True,,full_frame,11.7,8.0,104.2,enhanced,15,1.05,0.94,1.2319,affine
+016.jpg,True,,full_frame,12.0,7.4,108.7,original,14,1.24,0.95,,
+016.jpg,True,,full_frame,12.0,7.4,108.7,rect_naive,18,0.51,0.66,1.2239,naive
+016.jpg,True,,full_frame,12.0,7.4,108.7,rectified,17,0.52,0.67,1.2466,zhang_he
+016.jpg,True,,full_frame,12.0,7.4,108.7,enhanced,18,0.96,1.38,1.2466,zhang_he
+017.jpg,True,,full_frame,11.8,7.2,104.6,original,15,1.24,1.05,,
+017.jpg,True,,full_frame,11.8,7.2,104.6,rect_naive,16,0.94,1.08,1.2444,naive
+017.jpg,True,,full_frame,11.8,7.2,104.6,rectified,17,0.9,1.05,1.2805,zhang_he
+017.jpg,True,,full_frame,11.8,7.2,104.6,enhanced,17,1.32,1.44,1.2805,zhang_he
+018.jpg,True,,full_frame,11.7,8.0,111.4,original,15,0.75,0.74,,
+018.jpg,True,,full_frame,11.7,8.0,111.4,rect_naive,20,1.05,1.18,1.2281,naive
+018.jpg,True,,full_frame,11.7,8.0,111.4,rectified,20,1.05,1.18,1.2281,naive (focal length implausible)
+018.jpg,True,,full_frame,11.7,8.0,111.4,enhanced,18,1.24,1.39,1.2281,naive (focal length implausible)
+019.jpg,True,,full_frame,12.8,7.3,100.6,original,16,1.14,1.34,,
+019.jpg,True,,full_frame,12.8,7.3,100.6,rect_naive,17,0.69,0.81,1.2301,naive
+019.jpg,True,,full_frame,12.8,7.3,100.6,rectified,17,0.69,0.81,1.2301,naive (focal length implausible)
+019.jpg,True,,full_frame,12.8,7.3,100.6,enhanced,17,0.76,0.95,1.2301,naive (focal length implausible)
+020.jpg,False,cut_off,blob,184.0,6.9,57.2,original,13,2.04,2.92,,
+020.jpg,False,cut_off,blob,184.0,6.9,57.2,rect_naive,19,2.85,4.05,1.5742,naive
+020.jpg,False,cut_off,blob,184.0,6.9,57.2,rectified,19,2.85,4.05,1.5742,naive (focal length implausible)
+020.jpg,False,cut_off,blob,184.0,6.9,57.2,enhanced,12,2.25,2.99,1.5742,naive (focal length implausible)
+021.jpg,True,,paper,16.7,6.9,127.7,original,19,0.91,0.84,,
+021.jpg,True,,paper,16.7,6.9,127.7,rect_naive,21,0.82,0.81,1.241,naive
+021.jpg,True,,paper,16.7,6.9,127.7,rectified,21,0.82,0.81,1.2833,zhang_he
+021.jpg,True,,paper,16.7,6.9,127.7,enhanced,13,0.92,1.12,1.2833,zhang_he
+022.jpg,True,,paper,15.9,7.3,115.1,original,23,0.67,0.82,,
+022.jpg,True,,paper,15.9,7.3,115.1,rect_naive,25,0.59,0.76,1.2448,naive
+022.jpg,True,,paper,15.9,7.3,115.1,rectified,25,0.55,0.73,1.2239,zhang_he
+022.jpg,True,,paper,15.9,7.3,115.1,enhanced,14,0.97,1.48,1.2239,zhang_he
+023.jpg,True,,paper,18.2,8.0,140.4,original,9,1.32,1.33,,
+023.jpg,True,,paper,18.2,8.0,140.4,rect_naive,17,0.79,0.85,1.2877,naive
+023.jpg,True,,paper,18.2,8.0,140.4,rectified,17,0.71,0.77,1.2025,zhang_he
+023.jpg,True,,paper,18.2,8.0,140.4,enhanced,16,0.84,0.97,1.2025,zhang_he
+415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg,True,,paper,14.9,7.6,118.3,original,19,0.71,0.82,,
+415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg,True,,paper,14.9,7.6,118.3,rect_naive,16,2.54,2.13,1.2575,naive
+415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg,True,,paper,14.9,7.6,118.3,rectified,16,2.54,2.13,1.2575,naive (focal length implausible)
+415E4D54-7A42-4456-B27F-36EC1EC26967.jpeg,True,,paper,14.9,7.6,118.3,enhanced,16,2.19,2.21,1.2575,naive (focal length implausible)
+8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg,True,,blob,145.4,7.3,104.7,original,18,2.21,0.82,,
+8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg,True,,blob,145.4,7.3,104.7,rect_naive,17,0.57,0.81,1.2151,naive
+8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg,True,,blob,145.4,7.3,104.7,rectified,17,0.57,0.81,1.2151,affine
+8941BE78-0AD3-4060-A3BF-A926D2A5E491.jpeg,True,,blob,145.4,7.3,104.7,enhanced,8,0.66,0.85,1.2151,affine
+BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg,True,,blob,53.6,7.0,82.3,original,19,1.0,1.25,,
+BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg,True,,blob,53.6,7.0,82.3,rect_naive,17,0.82,1.22,1.3586,naive
+BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg,True,,blob,53.6,7.0,82.3,rectified,17,0.82,1.22,1.3586,affine
+BD40B317-D27E-4F4B-A573-CE0E914F87BF.jpeg,True,,blob,53.6,7.0,82.3,enhanced,8,1.21,1.57,1.3586,affine
+EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg,True,,blob,41.7,7.0,99.4,original,20,2.44,2.41,,
+EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg,True,,blob,41.7,7.0,99.4,rect_naive,20,2.66,2.33,1.254,naive
+EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg,True,,blob,41.7,7.0,99.4,rectified,20,2.66,2.33,1.254,affine
+EF343937-9026-4AE1-9AE1-F1DC16CE288B.jpeg,True,,blob,41.7,7.0,99.4,enhanced,20,2.22,2.38,1.254,affine
