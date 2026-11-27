@@ -1,0 +1,4 @@
+﻿condition,complete,images_ok,images_expected,n_gt_core_fields,raw_hits,s2t_hits,raw_hit_pct,s2t_hit_pct,trial_fields,trial_s2t_pct,timed_images,mean_ocr_seconds,median_ocr_seconds,mean_pipeline_seconds
+original,1,26,26,182,177,179,97.25,98.35,182,98.35,26,3.3345,3.0831,3.3345
+rectified,1,26,26,182,177,180,97.25,98.9,182,98.9,26,3.1601,3.2036,3.2287
+enhanced,1,26,26,182,173,178,95.05,97.8,182,97.8,26,3.1606,3.038,3.5301
