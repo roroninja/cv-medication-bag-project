@@ -233,3 +233,26 @@ private_images/
 __pycache__/
 *.pyc
 .venv/
+
+# ==========================================
+# OCR Project - Local Files
+# ==========================================
+
+# Additional Python virtual environments
+.venv_*/
+
+# Local OCR test images
+test_images/
+ocr_test/
+
+# OCR output files (may contain personal data)
+ocr_results/
+results/
+
+# Downloaded OCR model weights
+models/
+*.pdparams
+*.pdmodel
+
+# Local temporary files
+*.tmp
