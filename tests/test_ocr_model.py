@@ -10,7 +10,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument(
     "--model",
     required=True,
-    choices=["rapidocr", "easyocr", "tesseract", "surya"]
+    choices=["paddleocr", "rapidocr", "easyocr", "tesseract", "surya"]
 )
 parser.add_argument("--image", required=True)
 args = parser.parse_args()
@@ -41,14 +41,83 @@ if args.model == "rapidocr":
     result = engine(str(image_path))
     ocr_time = time.perf_counter() - start_ocr
 
+    
     texts = result.txts if result.txts is not None else []
     scores = result.scores if result.scores is not None else []
+    boxes = result.boxes if result.boxes is not None else []
 
-    for text, score in zip(texts, scores):
+    if not (len(texts) == len(scores) == len(boxes)):
+        raise ValueError("RapidOCR 文字、分數與座標數量不一致")
+
+    for text, score, box in zip(texts, scores, boxes):
         lines.append({
             "text": str(text),
-            "confidence": float(score)
+            "confidence": float(score),
+            "box": [
+                [float(x), float(y)]
+                for x, y in box
+            ]
         })
+
+
+# ========== PaddleOCR (PP-OCRv5) ==========
+elif args.model == "paddleocr":
+    from paddleocr import PaddleOCR
+
+    # 1. 載入 OCR 模型
+    start_load = time.perf_counter()
+
+    engine = PaddleOCR(
+        ocr_version="PP-OCRv5",
+        lang="chinese_cht",
+        device="cpu",
+        use_doc_orientation_classify=False,
+        use_doc_unwarping=False,
+        use_textline_orientation=False
+    )
+
+    load_time = time.perf_counter() - start_load
+
+    # 2. 執行 OCR
+    start_ocr = time.perf_counter()
+
+    results = engine.predict(str(image_path))
+
+    ocr_time = time.perf_counter() - start_ocr
+
+    # 3. 整理辨識結果
+    for res in results:
+        data = res.json.get("res", res.json)
+
+        texts = data.get("rec_texts", [])
+        scores = data.get("rec_scores", [])
+        polys = data.get("rec_polys", [])
+
+        for i, text in enumerate(texts):
+            item = {
+                "text": str(text),
+                "confidence": (
+                    float(scores[i])
+                    if i < len(scores)
+                    else None
+                )
+            }
+
+            # 4. 取得文字區域座標
+            if i < len(polys):
+                poly = polys[i]
+
+                # NumPy array 轉成 Python list
+                if hasattr(poly, "tolist"):
+                    poly = poly.tolist()
+
+                item["box"] = [
+                    [int(coord) for coord in point]
+                    for point in poly
+                ]
+
+            lines.append(item)
+
 
 # ========== EasyOCR ==========
 elif args.model == "easyocr":
@@ -63,20 +132,27 @@ elif args.model == "easyocr":
     ocr_time = time.perf_counter() - start_ocr
 
     for box, text, score in result:
+        # 將 NumPy int32 轉成 Python int
+        box = [
+            [int(coord) for coord in point]
+            for point in box
+        ]
+
         lines.append({
             "text": str(text),
             "confidence": float(score),
             "box": box
         })
 
+
 # ========== Tesseract ==========
 elif args.model == "tesseract":
     import pytesseract
 
     # 如果找不到 tesseract，取消下一行註解
-    # pytesseract.pytesseract.tesseract_cmd = (
-    #     r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-    # )
+    pytesseract.pytesseract.tesseract_cmd = (
+         r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+ )
 
     load_time = 0.0
 
