@@ -1,0 +1,28 @@
+{
+  "schema_version": "c-to-d-local-review-v1",
+  "status": "needs_confirmation",
+  "privacy_review": "required",
+  "data_transfer_allowed": false,
+  "can_send_to_llm": false,
+  "can_schedule_reminders": false,
+  "medication_count_confirmed": false,
+  "medications": [
+    {
+      "candidate_id": "local-1",
+      "row_number": 1,
+      "grouping_mode": "numbered_coordinates_v2",
+      "name": "虛構測試藥 A",
+      "route": "口服",
+      "dose": null,
+      "frequency": "每日一次",
+      "timing": null,
+      "duration": null,
+      "total_quantity": null,
+      "as_needed": null,
+      "needs_confirmation": true,
+      "confirmed": false,
+      "review_issues": ["每次劑量尚未確認，請使用者核對"]
+    }
+  ],
+  "disclaimer": "此為虛構測試資料，供 D 組離線開發確認畫面。"
+}
