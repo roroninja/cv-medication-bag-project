@@ -1,0 +1,56 @@
+# D 組：用藥確認核心程式
+
+輸入：C 組 `create_local_review_payload()` 的回傳值（`c-to-d-local-review-v1`）。
+輸出：卡片顯示資料、使用者修改與確認後的 JSON。本模組不連 LINE、不呼叫 LLM、不建立提醒。
+
+## 檔案
+
+| 檔案 | 內容 |
+| --- | --- |
+| `d_review.py` | D 組核心邏輯 |
+| `c_to_d_interface.py` | C 組提供的介面程式（參考用副本，以 C 組 repo 版本為準） |
+| `samples/` | 虛構測試資料：原樣本、多種藥含需要時服用、藥名缺漏、整張辨識失敗 |
+| `tests/test_d_review.py` | 22 個測試 |
+
+## 執行測試
+
+```bash
+cd d_group
+python -m unittest discover -s tests
+```
+
+只用 Python 標準函式庫，Python 3.9 以上。
+
+## 使用流程
+
+```python
+import d_review as d
+from c_to_d_interface import create_local_review_payload
+
+review = d.load_review(create_local_review_payload(grouping_result))
+if d.needs_retake(review):
+    ...  # 回覆「我沒有看到藥袋，請再拍一次」
+cards = d.build_cards(review)          # 給 Flex Message 用
+review = d.apply_edit(review, 'local-1', 'dose', '1 顆')
+review = d.confirm_medication(review, 'local-1')
+review = d.confirm_count(review, user_count=1)
+review = d.finalize(review)            # status -> confirmed
+if d.ready_for_reminders(review):
+    meds = d.reminder_candidates(review)   # 需要時服用的藥不排固定提醒
+```
+
+送 LLM 改寫說明句前：
+
+```python
+review = d.record_consent(review, True)
+if d.transmission_allowed(review, 'llm'):
+    fields = d.llm_fields(review)          # 只含藥品欄位
+    sentence = d.check_llm_sentence(med, llm_output)  # 不合格自動改用模板句
+```
+
+## 尚待與 C 組約定
+
+- `privacy_review` 通過後的值（程式暫定 `passed`）與由誰修改。
+- `data_transfer_allowed`、`can_send_to_llm` 由誰改成 true。
+- `status: rejected`、`d_user_consent`、`d_edited_fields` 是 D 組新增的欄位，需確認 C 組不會衝突。
+- 必填欄位暫定為藥名、每次劑量、一天幾次。

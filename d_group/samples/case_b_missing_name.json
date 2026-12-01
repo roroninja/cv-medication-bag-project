@@ -1,0 +1,30 @@
+{
+  "schema_version": "c-to-d-local-review-v1",
+  "status": "needs_confirmation",
+  "privacy_review": "required",
+  "data_transfer_allowed": false,
+  "can_send_to_llm": false,
+  "can_schedule_reminders": false,
+  "medication_count_confirmed": false,
+  "disclaimer": "此為虛構測試資料，供 D 組離線開發確認畫面。",
+  "medications": [
+    {
+      "candidate_id": "local-1",
+      "row_number": 1,
+      "grouping_mode": "numbered_coordinates_v2",
+      "name": null,
+      "route": "口服",
+      "dose": "半顆",
+      "frequency": "睡前",
+      "timing": null,
+      "duration": null,
+      "total_quantity": null,
+      "as_needed": null,
+      "needs_confirmation": true,
+      "confirmed": false,
+      "review_issues": [
+        "藥名無法辨識，請對照藥袋輸入或重拍"
+      ]
+    }
+  ]
+}
