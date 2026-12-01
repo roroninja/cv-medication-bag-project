@@ -1,0 +1,69 @@
+{
+  "type": "bubble",
+  "size": "giga",
+  "body": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "md",
+    "contents": [
+      {
+        "type": "text",
+        "text": "最後確認",
+        "wrap": true,
+        "size": "lg",
+        "color": "#555555"
+      },
+      {
+        "type": "text",
+        "text": "藥袋上共有 2 種藥，對嗎？",
+        "wrap": true,
+        "size": "xxl",
+        "weight": "bold",
+        "color": "#111111"
+      }
+    ]
+  },
+  "footer": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "sm",
+    "contents": [
+      {
+        "type": "button",
+        "style": "primary",
+        "color": "#2E7D32",
+        "height": "md",
+        "action": {
+          "type": "postback",
+          "label": "✅ 對，共 2 種",
+          "data": "action=count&n=2",
+          "displayText": "對，共 2 種藥"
+        }
+      },
+      {
+        "type": "button",
+        "style": "secondary",
+        "color": "#E0E0E0",
+        "height": "md",
+        "action": {
+          "type": "postback",
+          "label": "❌ 不對，重新看",
+          "data": "action=count_wrong",
+          "displayText": "數量不對"
+        }
+      },
+      {
+        "type": "button",
+        "style": "link",
+        "color": "#555555",
+        "height": "md",
+        "action": {
+          "type": "postback",
+          "label": "📷 重新拍照",
+          "data": "action=retake",
+          "displayText": "我要重新拍照"
+        }
+      }
+    ]
+  }
+}

@@ -10,7 +10,9 @@
 | `d_review.py` | D 組核心邏輯 |
 | `c_to_d_interface.py` | C 組提供的介面程式（參考用副本，以 C 組 repo 版本為準） |
 | `samples/` | 虛構測試資料：原樣本、多種藥含需要時服用、藥名缺漏、整張辨識失敗 |
-| `tests/test_d_review.py` | 22 個測試 |
+| `d_flex.py` | 轉成 LINE Flex Message 圖卡、修改用 Quick Reply、數量確認、同意詢問；`handle_postback()` 處理按鈕 |
+| `flex_preview/` | 可直接貼到 Flex Message Simulator 的預覽 JSON |
+| `tests/` | 34 個測試（d_review 22 個、d_flex 12 個） |
 
 ## 執行測試
 
@@ -47,6 +49,20 @@ if d.transmission_allowed(review, 'llm'):
     fields = d.llm_fields(review)          # 只含藥品欄位
     sentence = d.check_llm_sentence(med, llm_output)  # 不合格自動改用模板句
 ```
+
+## LINE Bot 接法（d_flex）
+
+```python
+import d_flex as f
+msg = f.build_review_message(review, sentences)   # 一則 carousel，一種藥一張卡
+# 收到 postback 時：
+review, replies = f.handle_postback(review, event.postback.data)
+```
+
+`review` 由 Bot 依使用者 ID 保存。真實資料必須先通過 `d.transmission_allowed(review, 'line')`；
+`preview=True` 只限虛構資料。圖示目前用 emoji 代替，之後可換成自製圖片。
+
+預覽：打開 https://developers.line.biz/flex-simulator/ ，按「View as JSON」，貼上 `flex_preview/` 裡任一檔案內容。
 
 ## 尚待與 C 組約定
 

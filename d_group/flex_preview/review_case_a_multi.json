@@ -1,0 +1,510 @@
+{
+  "type": "carousel",
+  "contents": [
+    {
+      "type": "bubble",
+      "size": "giga",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFF3E0",
+        "contents": [
+          {
+            "type": "text",
+            "text": "第 1 種藥",
+            "wrap": true,
+            "size": "md",
+            "color": "#555555"
+          },
+          {
+            "type": "text",
+            "text": "虛構測試藥 A",
+            "wrap": true,
+            "size": "xxl",
+            "weight": "bold",
+            "color": "#111111"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "🍚 飯後",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "用法",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "口服",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "每次",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "1 顆",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "一天",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "每日三次",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "時間",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "飯後",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "天數",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "7 天",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "總量",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "21 顆",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "separator",
+            "margin": "lg"
+          },
+          {
+            "type": "text",
+            "text": "虛構測試藥 A每日三次，飯後吃，每次1 顆，要吃7 天。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111",
+            "margin": "lg"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 對，沒問題",
+              "data": "action=confirm&id=local-1",
+              "displayText": "第 1 種藥沒問題"
+            }
+          },
+          {
+            "type": "button",
+            "style": "secondary",
+            "color": "#E0E0E0",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✏️ 修改",
+              "data": "action=edit&id=local-1",
+              "displayText": "我要修改第 1 種藥"
+            }
+          },
+          {
+            "type": "button",
+            "style": "link",
+            "color": "#555555",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "🗑️ 這不是藥",
+              "data": "action=remove&id=local-1",
+              "displayText": "第 1 種不是藥"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "giga",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFF3E0",
+        "contents": [
+          {
+            "type": "text",
+            "text": "第 2 種藥",
+            "wrap": true,
+            "size": "md",
+            "color": "#555555"
+          },
+          {
+            "type": "text",
+            "text": "虛構測試藥 B",
+            "wrap": true,
+            "size": "xxl",
+            "weight": "bold",
+            "color": "#111111"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "⚠️ 需要時才吃",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "用法",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "口服",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "每次",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "1 顆",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "一天",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "未辨識，請核對",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#C62828"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "時間",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "未辨識，請核對",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#C62828"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "天數",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "未辨識，請核對",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#C62828"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "spacing": "md",
+            "margin": "md",
+            "contents": [
+              {
+                "type": "text",
+                "text": "總量",
+                "wrap": true,
+                "size": "lg",
+                "color": "#555555",
+                "flex": 2
+              },
+              {
+                "type": "text",
+                "text": "6 顆",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "flex": 5,
+                "color": "#111111"
+              }
+            ]
+          },
+          {
+            "type": "separator",
+            "margin": "lg"
+          },
+          {
+            "type": "text",
+            "text": "虛構測試藥 B是需要的時候才吃，每次1 顆。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111",
+            "margin": "lg"
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "margin": "lg",
+            "paddingAll": "12px",
+            "backgroundColor": "#FFF3E0",
+            "cornerRadius": "8px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "⚠️ 需要時用藥，不得建立固定提醒",
+                "wrap": true,
+                "size": "md",
+                "color": "#C62828"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 對，沒問題",
+              "data": "action=confirm&id=local-2",
+              "displayText": "第 2 種藥沒問題"
+            }
+          },
+          {
+            "type": "button",
+            "style": "secondary",
+            "color": "#E0E0E0",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✏️ 修改",
+              "data": "action=edit&id=local-2",
+              "displayText": "我要修改第 2 種藥"
+            }
+          },
+          {
+            "type": "button",
+            "style": "link",
+            "color": "#555555",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "🗑️ 這不是藥",
+              "data": "action=remove&id=local-2",
+              "displayText": "第 2 種不是藥"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

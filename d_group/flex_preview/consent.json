@@ -1,0 +1,57 @@
+{
+  "type": "bubble",
+  "size": "giga",
+  "body": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "md",
+    "contents": [
+      {
+        "type": "text",
+        "text": "要幫您整理成好讀的說明嗎？",
+        "wrap": true,
+        "size": "xl",
+        "weight": "bold",
+        "color": "#111111"
+      },
+      {
+        "type": "text",
+        "text": "只會用到藥名、吃法、劑量和天數。姓名、病歷號碼等個人資料都已經遮住，不會送出。",
+        "wrap": true,
+        "size": "lg",
+        "color": "#111111"
+      }
+    ]
+  },
+  "footer": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "sm",
+    "contents": [
+      {
+        "type": "button",
+        "style": "primary",
+        "color": "#2E7D32",
+        "height": "md",
+        "action": {
+          "type": "postback",
+          "label": "✅ 好，幫我整理",
+          "data": "action=consent&agree=1",
+          "displayText": "好，幫我整理"
+        }
+      },
+      {
+        "type": "button",
+        "style": "secondary",
+        "color": "#E0E0E0",
+        "height": "md",
+        "action": {
+          "type": "postback",
+          "label": "不要",
+          "data": "action=consent&agree=0",
+          "displayText": "不要"
+        }
+      }
+    ]
+  }
+}
