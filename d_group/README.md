@@ -12,7 +12,9 @@
 | `samples/` | 虛構測試資料：原樣本、多種藥含需要時服用、藥名缺漏、整張辨識失敗 |
 | `d_flex.py` | 轉成 LINE Flex Message 圖卡、修改用 Quick Reply、數量確認、同意詢問；`handle_postback()` 處理按鈕 |
 | `flex_preview/` | 可直接貼到 Flex Message Simulator 的預覽 JSON |
-| `tests/` | 34 個測試（d_review 22 個、d_flex 12 個） |
+| `bot_app.py` | LINE Bot 試玩版（Flask webhook），手機上可走完整確認流程 |
+| `.env.example` | 金鑰設定範本，複製成 `.env` 後填入（`.env` 不會上傳 GitHub） |
+| `tests/` | 41 個測試（d_review 23、d_flex 12、bot_app 6） |
 
 ## 執行測試
 
@@ -21,7 +23,7 @@ cd d_group
 python -m unittest discover -s tests
 ```
 
-只用 Python 標準函式庫，Python 3.9 以上。
+核心程式只用 Python 標準函式庫，Python 3.9 以上。`bot_app.py` 需要 `pip install -r requirements.txt`（Flask），沒裝時它的 6 個測試會自動略過。
 
 ## 使用流程
 
@@ -63,6 +65,18 @@ review, replies = f.handle_postback(review, event.postback.data)
 `preview=True` 只限虛構資料。圖示目前用 emoji 代替，之後可換成自製圖片。
 
 預覽：打開 https://developers.line.biz/flex-simulator/ ，按「View as JSON」，貼上 `flex_preview/` 裡任一檔案內容。
+
+## 在手機上試玩（bot_app）
+
+1. `pip install -r requirements.txt`
+2. 複製 `.env.example` 為 `.env`，填入 Channel secret 與 Channel access token。
+3. `python bot_app.py`（開在 port 5000）。
+4. 另開一個視窗執行 `ngrok http 5000`，複製它給的 `https://....ngrok-free.app` 網址。
+5. LINE Developers → Messaging API → Webhook URL 填 `https://....ngrok-free.app/callback`，按 Verify，並開啟 Use webhook。
+6. 用手機加官方帳號好友，傳任一張照片。
+
+試玩模式（`DEMO_MODE=1`）不會下載或保存照片，一律回覆 `samples/` 的虛構資料。
+選好要改的欄位後，可以點選項，也可以直接打字。使用者資料存在記憶體，重開伺服器就清空。
 
 ## 尚待與 C 組約定
 

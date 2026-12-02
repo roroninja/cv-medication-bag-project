@@ -76,6 +76,13 @@ class CardTest(unittest.TestCase):
         self.assertIn('as_needed', cards[1]['icons'])
         self.assertTrue(cards[1]['can_confirm'])  # 需要時服用不要求 frequency
 
+    def test_as_needed_blank_fields_not_red(self):
+        card = d.build_cards(sample('case_a_multi_as_needed'))[1]
+        rows = {r['field']: r for r in card['rows']}
+        self.assertEqual(rows['frequency']['value'], '需要時才吃')
+        self.assertFalse(rows['frequency']['missing'])
+        self.assertFalse(rows['duration']['missing'])
+
     def test_missing_name(self):
         card = d.build_cards(sample('case_b_missing_name'))[0]
         self.assertTrue(card['title_missing'])

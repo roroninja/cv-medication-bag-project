@@ -298,6 +298,8 @@ def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = Fa
                             build_review_message(review, preview=preview)]
         if action == 'retake':
             return d.reject(review), [retake_message()]
-    except (d.ReviewError, FlexError, KeyError, ValueError) as exc:
+    except (d.ReviewError, FlexError) as exc:  # 這兩種的訊息是給使用者看的中文
         return review, [{'type': 'text', 'text': f'⚠️ {exc}'}]
+    except (KeyError, ValueError, TypeError):  # 按鈕資料不完整或資料壞掉，不顯示技術訊息
+        return review, [{'type': 'text', 'text': '系統有點問題，請重新傳一次藥袋照片。'}]
     return review, [{'type': 'text', 'text': '這個按鈕已經過期了，請重新傳一次藥袋照片。'}]

@@ -35,6 +35,8 @@ FIELD_LABELS = {
     'total_quantity': '總量',
 }
 MISSING_TEXT = '未辨識，請核對'
+# 需要時服用的藥，這些欄位空白是正常的
+AS_NEEDED_TEXT = {'frequency': '需要時才吃', 'timing': '依需要', 'duration': '依需要'}
 
 # D 組自己的狀態欄位（不在 C 組 schema 內，需與 C 組約定）
 D_CONSENT_KEY = 'd_user_consent'
@@ -160,8 +162,14 @@ def build_cards(review: dict[str, Any]) -> list[dict[str, Any]]:
     cards = []
     for i, med in enumerate(_sorted_meds(review), start=1):
         rows = []
+        as_needed = med.get('as_needed') is True
         for field in MED_FIELDS[1:]:
             value = med.get(field)
+            if not value and as_needed and field in AS_NEEDED_TEXT:
+                # 需要時服用的藥本來就沒有固定次數，不算缺漏
+                rows.append({'field': field, 'label': FIELD_LABELS[field],
+                             'value': AS_NEEDED_TEXT[field], 'missing': False})
+                continue
             rows.append({'field': field, 'label': FIELD_LABELS[field],
                          'value': value if value else MISSING_TEXT, 'missing': not value})
         missing = missing_required(med)

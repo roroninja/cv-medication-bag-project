@@ -347,12 +347,12 @@
               },
               {
                 "type": "text",
-                "text": "未辨識，請核對",
+                "text": "需要時才吃",
                 "wrap": true,
                 "size": "xl",
                 "weight": "bold",
                 "flex": 5,
-                "color": "#C62828"
+                "color": "#111111"
               }
             ]
           },
@@ -372,12 +372,12 @@
               },
               {
                 "type": "text",
-                "text": "未辨識，請核對",
+                "text": "依需要",
                 "wrap": true,
                 "size": "xl",
                 "weight": "bold",
                 "flex": 5,
-                "color": "#C62828"
+                "color": "#111111"
               }
             ]
           },
@@ -397,12 +397,12 @@
               },
               {
                 "type": "text",
-                "text": "未辨識，請核對",
+                "text": "依需要",
                 "wrap": true,
                 "size": "xl",
                 "weight": "bold",
                 "flex": 5,
-                "color": "#C62828"
+                "color": "#111111"
               }
             ]
           },
