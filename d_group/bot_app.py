@@ -36,6 +36,7 @@ from flask import Flask, abort, request
 import c_bridge
 import d_flex as f
 import d_llm
+import d_reminder as r
 import d_review as d
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -57,6 +58,8 @@ CHANNEL_SECRET = os.environ.get('LINE_CHANNEL_SECRET', '')
 CHANNEL_ACCESS_TOKEN = os.environ.get('LINE_CHANNEL_ACCESS_TOKEN', '')
 DEMO_MODE = os.environ.get('DEMO_MODE', '1') == '1'
 DEMO_SAMPLE = os.environ.get('DEMO_SAMPLE', 'case_a_multi_as_needed')
+# 提醒時間存在本機 SQLite（已列入 .gitignore）
+REMINDER_DB = os.environ.get('REMINDER_DB', str(ROOT / 'reminders.db'))
 
 REPLY_URL = 'https://api.line.me/v2/bot/message/reply'
 CONTENT_URL = 'https://api-data.line.me/v2/bot/message/{message_id}/content'
@@ -68,6 +71,14 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s', datefm
 
 # 每位使用者目前的審查資料與「正在修改的欄位」。試玩用，重開伺服器就會清空。
 SESSIONS: dict[str, dict[str, Any]] = {}
+_store: r.ReminderStore | None = None
+
+
+def get_store() -> r.ReminderStore:
+    global _store
+    if _store is None or _store.path != REMINDER_DB:
+        _store = r.ReminderStore(REMINDER_DB)
+    return _store
 
 WELCOME = '您好！把藥袋拍照傳給我，我就會幫您整理怎麼吃藥。'
 NOT_READY = '辨識功能還在準備中，請稍後再試。'
@@ -203,6 +214,45 @@ def handle_consent(session: dict[str, Any], user_id: str, agreed: bool) -> list[
     return show_review(session, user_id, review, [])
 
 
+# ---------------------------------------------------------------- 提醒時間確認（展示版，不推播）
+
+REMINDER_ACTIONS = {'rtime', 'rdel', 'rok', 'rsim', 'rtaken'}
+
+
+def handle_reminder(session: dict[str, Any], user_id: str, data: dict[str, str],
+                    params: dict[str, Any]) -> list[dict[str, Any]]:
+    plan = session.get('plan')
+    if not plan:
+        return [{'type': 'text', 'text': '這個按鈕已經過期了，請重新傳一次藥袋照片。'}]
+    action = data.get('action')
+    try:
+        if action == 'rtime':
+            value = params.get('time')
+            if not value:  # 使用者沒選時間就關掉選單
+                return [f.reminder_plan_message(plan)]
+            session['plan'] = r.set_time(plan, data['id'], int(data['i']), value)
+            return [f.reminder_plan_message(session['plan'])]
+        if action == 'rdel':
+            session['plan'] = r.remove_time(plan, data['id'], int(data['i']))
+            return [f.reminder_plan_message(session['plan'])]
+        if action == 'rok':
+            review, plan = r.confirm_plan(session['review'], plan)
+            get_store().save_plan(user_id, plan)
+            session.update(review=review, plan=plan)
+            return [f.reminder_confirmed_message(plan)]
+        if action == 'rsim':
+            return [f.simulated_reminder_message(plan)]
+        if action == 'rtaken':
+            at = data.get('t', '')
+            get_store().log_taken(user_id, at, simulated=True)
+            return [{'type': 'text', 'text': f'好的，已經記錄 {at} 這次吃藥了 👍'}]
+    except (r.ReminderError, d.ReviewError) as exc:
+        return [{'type': 'text', 'text': f'⚠️ {exc}'}]
+    except (KeyError, ValueError):
+        return [{'type': 'text', 'text': '這個按鈕已經過期了，請重新傳一次藥袋照片。'}]
+    return []
+
+
 # ---------------------------------------------------------------- 事件處理
 
 def handle_event(event: dict[str, Any]) -> list[dict[str, Any]]:
@@ -217,6 +267,7 @@ def handle_event(event: dict[str, Any]) -> list[dict[str, Any]]:
         message = event.get('message') or {}
         mtype = message.get('type')
         if mtype == 'image':
+            session['plan'] = None  # 新的藥袋：舊的提醒時間確認作廢（已存檔的不受影響）
             if DEMO_MODE:
                 return show_review(session, user_id, demo_review(), [{'type': 'text', 'text': DEMO_NOTICE}])
             try:
@@ -264,11 +315,21 @@ def handle_event(event: dict[str, Any]) -> list[dict[str, Any]]:
         if not DEMO_MODE and not d.transmission_allowed(session['review'], 'line'):
             # 還沒同意（或個資審查未通過）時，其他按鈕都不處理，避免狀態被改動
             return [f.consent_message()]
+        if data.get('action') in REMINDER_ACTIONS:
+            session['pending_edit'] = None
+            params = (event.get('postback') or {}).get('params') or {}
+            return handle_reminder(session, user_id, data, params)
         # 選好要改的欄位後，記住它，使用者直接打字也能修改
         session['pending_edit'] = (data['id'], data['field']) if data.get('action') == 'edit_field' else None
         review, replies = f.handle_postback(session['review'], data_str, preview=DEMO_MODE,
                                             sentences=session.get('sentences'))
         session['review'] = review
+        if data.get('action') == 'count' and d.ready_for_reminders(review):
+            # 全部確認完：接著確認提醒時間（PRN 不排）
+            plan = r.build_plan(review)
+            session['plan'] = plan
+            if plan['items']:
+                replies = replies + [f.reminder_plan_message(plan)]
         return replies
 
     return []

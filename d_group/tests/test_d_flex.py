@@ -93,7 +93,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn('1 種藥', out[0]['altText'])
         r, out = f.handle_postback(r, f.postback('count', n=1), preview=True)
         self.assertEqual(r['d_review_status'], 'confirmed')
-        self.assertIn('1 種藥的吃藥提醒', out[0]['text'])
+        self.assertIn('1 種藥的提醒時間', out[0]['text'])
 
     def test_errors_become_messages(self):
         r = sample('sample_c_to_d_review')

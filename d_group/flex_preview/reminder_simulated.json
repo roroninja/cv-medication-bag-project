@@ -1,0 +1,197 @@
+{
+  "type": "carousel",
+  "contents": [
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "【模擬提醒】",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "⏰ 08:30 吃藥時間到了！\n・虛構測試藥 A，每次 1 顆（飯後）\n吃完請按「我吃了」。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 我吃了",
+              "data": "action=rtaken&t=08%3A30",
+              "displayText": "我吃了"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "【模擬提醒】",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "⏰ 12:30 吃藥時間到了！\n・虛構測試藥 A，每次 1 顆（飯後）\n吃完請按「我吃了」。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 我吃了",
+              "data": "action=rtaken&t=12%3A30",
+              "displayText": "我吃了"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "【模擬提醒】",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "⏰ 18:30 吃藥時間到了！\n・虛構測試藥 A，每次 1 顆（飯後）\n吃完請按「我吃了」。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 我吃了",
+              "data": "action=rtaken&t=18%3A30",
+              "displayText": "我吃了"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "【模擬提醒】",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "⏰ 21:30 吃藥時間到了！\n・虛構測試藥 C\n吃完請按「我吃了」。",
+            "wrap": true,
+            "size": "lg",
+            "color": "#111111"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 我吃了",
+              "data": "action=rtaken&t=21%3A30",
+              "displayText": "我吃了"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

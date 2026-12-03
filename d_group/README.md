@@ -13,10 +13,11 @@
 | `d_flex.py` | 轉成 LINE Flex Message 圖卡、修改用 Quick Reply、數量確認、同意詢問；`handle_postback()` 處理按鈕 |
 | `flex_preview/` | 可直接貼到 Flex Message Simulator 的預覽 JSON |
 | `bot_app.py` | LINE Bot（Flask webhook）。試玩模式回覆虛構資料；正式模式接 C 組辨識並先問同意 |
+| `d_reminder.py` | 定點提醒第一階段：依次數排建議時間、改時間、確認後存本機 SQLite（`reminders.db`）、模擬提醒內容 |
 | `c_bridge.py` | 接 C 組辨識：載入 `C_RECOGNIZER`、照片寫暫存檔給 C 組、辨識完立刻刪除、轉成審查資料 |
 | `d_llm.py` | 呼叫 Gemini 把每種藥改寫成口語說明句；逐句檢查數字與時間詞，不合格或失敗就用模板句 |
 | `.env.example` | 金鑰設定範本，複製成 `.env` 後填入（`.env` 不會上傳 GitHub） |
-| `tests/` | 74 個測試（d_review、d_flex、d_llm、c_bridge、bot_app 試玩與正式模式） |
+| `tests/` | 86 個測試（d_review、d_flex、d_llm、c_bridge、bot_app 試玩與正式模式） |
 
 ## 執行測試
 
@@ -112,6 +113,17 @@ C_RECOGNIZER=ocr_extract:recognize   # repo 根目錄 src/ocr_extract.py，c_bri
 
 正式模式要用 C 組的環境（`.venv_rapid`，`requirements-c-rapidocr.txt`）再加裝 Flask 執行 bot。
 沒有 C 組環境時，可用 `C_RECOGNIZER=c_bridge:stub_recognize` 以虛構資料測試流程。
+
+## 定點提醒（展示版：時間確認＋模擬）
+
+全部藥確認完、數量也確認後，bot 會送出「提醒時間」卡片：
+- 依「一天幾次」與「飯前／飯後／睡前」排建議時間（例如每日三次飯後 → 08:30、12:30、18:30）。看不出次數的藥不猜，要使用者自己加時間。
+- 需要時才吃（PRN）的藥不排固定提醒。
+- 每個時間可以按「改時間」（LINE 內建時間選單）或「刪除」，也可以「➕ 加一個時間」。
+- 按「✅ 時間都對」：存到 `reminders.db`（只存 LINE userId、藥名、劑量、時間、起訖日期），並把 `can_schedule_reminders` 設為 true。
+- 按「🔔 模擬提醒」：用回覆訊息顯示「時間到時會收到的提醒」，每個時間一張卡，可按「我吃了」（記錄在 `dose_logs`，標記為模擬）。
+
+**目前不會真的定時推播**（不用 Push API、不花訊息額度）。之後要真的推播時，再加背景排程與 Push API。
 
 ## 與 C 組的約定（2026-12-03 C 組回覆）
 

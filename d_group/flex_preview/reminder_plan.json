@@ -1,0 +1,312 @@
+{
+  "type": "carousel",
+  "contents": [
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "虛構測試藥 A",
+            "wrap": true,
+            "size": "xl",
+            "weight": "bold",
+            "color": "#111111"
+          },
+          {
+            "type": "text",
+            "text": "每次 1 顆、飯後",
+            "wrap": true,
+            "size": "md",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "contents": [
+              {
+                "type": "text",
+                "text": "⏰ 08:30",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "color": "#111111",
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "color": "#1565C0",
+                "height": "sm",
+                "action": {
+                  "type": "datetimepicker",
+                  "label": "改時間",
+                  "data": "action=rtime&id=local-1&i=0",
+                  "mode": "time",
+                  "initial": "08:30"
+                },
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "height": "sm",
+                "color": "#555555",
+                "flex": 2,
+                "action": {
+                  "type": "postback",
+                  "label": "刪除",
+                  "data": "action=rdel&id=local-1&i=0",
+                  "displayText": "刪除 08:30 的提醒"
+                }
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "contents": [
+              {
+                "type": "text",
+                "text": "⏰ 12:30",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "color": "#111111",
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "color": "#1565C0",
+                "height": "sm",
+                "action": {
+                  "type": "datetimepicker",
+                  "label": "改時間",
+                  "data": "action=rtime&id=local-1&i=1",
+                  "mode": "time",
+                  "initial": "12:30"
+                },
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "height": "sm",
+                "color": "#555555",
+                "flex": 2,
+                "action": {
+                  "type": "postback",
+                  "label": "刪除",
+                  "data": "action=rdel&id=local-1&i=1",
+                  "displayText": "刪除 12:30 的提醒"
+                }
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "contents": [
+              {
+                "type": "text",
+                "text": "⏰ 18:30",
+                "wrap": true,
+                "size": "xl",
+                "weight": "bold",
+                "color": "#111111",
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "color": "#1565C0",
+                "height": "sm",
+                "action": {
+                  "type": "datetimepicker",
+                  "label": "改時間",
+                  "data": "action=rtime&id=local-1&i=2",
+                  "mode": "time",
+                  "initial": "18:30"
+                },
+                "flex": 3
+              },
+              {
+                "type": "button",
+                "style": "link",
+                "height": "sm",
+                "color": "#555555",
+                "flex": 2,
+                "action": {
+                  "type": "postback",
+                  "label": "刪除",
+                  "data": "action=rdel&id=local-1&i=2",
+                  "displayText": "刪除 18:30 的提醒"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "提醒到 2026-12-10",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "secondary",
+            "color": "#E0E0E0",
+            "height": "sm",
+            "action": {
+              "type": "datetimepicker",
+              "label": "➕ 加一個時間",
+              "data": "action=rtime&id=local-1&i=3",
+              "mode": "time"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "虛構測試藥 C",
+            "wrap": true,
+            "size": "xl",
+            "weight": "bold",
+            "color": "#111111"
+          },
+          {
+            "type": "text",
+            "text": "吃法請看藥袋",
+            "wrap": true,
+            "size": "md",
+            "color": "#555555"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "text",
+            "text": "還沒有提醒時間，請按下面「加一個時間」設定。",
+            "wrap": true,
+            "size": "md",
+            "color": "#C62828"
+          },
+          {
+            "type": "text",
+            "text": "天數不確定，請再看一下藥袋",
+            "wrap": true,
+            "size": "sm",
+            "color": "#555555"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "button",
+            "style": "secondary",
+            "color": "#E0E0E0",
+            "height": "sm",
+            "action": {
+              "type": "datetimepicker",
+              "label": "➕ 加一個時間",
+              "data": "action=rtime&id=local-3&i=0",
+              "mode": "time"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "size": "mega",
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "md",
+        "contents": [
+          {
+            "type": "text",
+            "text": "提醒時間對嗎？",
+            "wrap": true,
+            "size": "xl",
+            "weight": "bold",
+            "color": "#111111"
+          },
+          {
+            "type": "text",
+            "text": "可以在前面的卡片按「改時間」調整。需要時才吃的藥不會定時提醒。",
+            "wrap": true,
+            "size": "md",
+            "color": "#555555"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#2E7D32",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "✅ 時間都對",
+              "data": "action=rok",
+              "displayText": "提醒時間都對"
+            }
+          },
+          {
+            "type": "button",
+            "style": "secondary",
+            "color": "#E0E0E0",
+            "height": "md",
+            "action": {
+              "type": "postback",
+              "label": "🔔 模擬提醒",
+              "data": "action=rsim",
+              "displayText": "看看提醒長什麼樣子"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

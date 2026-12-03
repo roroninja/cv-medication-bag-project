@@ -80,6 +80,33 @@ class BotTest(unittest.TestCase):
         self.assertEqual(self.bot.SESSIONS['U1']['review']['d_review_status'], 'confirmed')
         self.assertIn('確認了', self.sent[-1][0]['text'])
 
+    def test_reminder_time_confirm_and_simulate(self):
+        import tempfile
+        import d_flex as f
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.bot.REMINDER_DB = str(pathlib.Path(tmp.name) / 'r.db')
+        self.post(self.ev('message', message={'type': 'image', 'id': 'm1'}))
+        self.postback(f.postback('set', id='local-1', field='dose', value='1 顆'))
+        self.postback(f.postback('confirm', id='local-1'))
+        self.postback(f.postback('count', n=1))
+        self.assertEqual(self.sent[-1][-1]['altText'], '請確認吃藥提醒的時間')
+        plan = self.bot.SESSIONS['U1']['plan']
+        n = len(plan['items'][0]['times'])
+        # 用時間選單新增一個時間（LINE 會把選的時間放在 postback.params.time）
+        self.post(self.ev('postback', postback={'data': f.postback('rtime', id='local-1', i=n),
+                                                'params': {'time': '21:00'}}))
+        self.assertIn('21:00', self.bot.SESSIONS['U1']['plan']['items'][0]['times'])
+        self.postback(f.postback('rok'))
+        self.assertIn('設定好了', self.sent[-1][0]['text'])
+        self.assertTrue(self.bot.SESSIONS['U1']['review']['can_schedule_reminders'])
+        self.assertIn('21:00', json.dumps(self.bot.get_store().load_plan('U1')))
+        self.postback(f.postback('rsim'))
+        self.assertIn('模擬', self.sent[-1][0]['altText'])
+        self.postback(f.postback('rtaken', t='21:00'))
+        self.assertIn('已經記錄', self.sent[-1][0]['text'])
+        self.assertEqual(self.bot.get_store().taken_count('U1'), 1)
+
     def test_greeting_without_name(self):
         self.bot.get_display_name = lambda uid: None
         self.post(self.ev('message', message={'type': 'image', 'id': 'm1'}))

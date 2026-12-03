@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import parse_qs, urlencode
 
+import d_reminder as r
 import d_review as d
 
 # 顏色（高對比，長輩易讀）
@@ -259,10 +260,102 @@ def done_message(review: dict[str, Any]) -> dict[str, Any]:
     fixed = len(d.reminder_candidates(review))
     text = f'好的，{n} 種藥都確認了！'
     if fixed:
-        text += f'我會幫您設定 {fixed} 種藥的吃藥提醒。'
+        text += f'接下來請確認 {fixed} 種藥的提醒時間。'
     if fixed < n:
         text += '需要時才吃的藥不會定時提醒。'
     return {'type': 'text', 'text': text}
+
+
+# ---------------------------------------------------------------- 定點提醒（時間確認＋模擬）
+
+def _time_picker(label: str, data: str, initial: str | None = None, style: str = 'link',
+                 color: str = ACCENT) -> dict[str, Any]:
+    action = {'type': 'datetimepicker', 'label': label[:20], 'data': data, 'mode': 'time'}
+    if initial:
+        action['initial'] = initial
+    return {'type': 'button', 'style': style, 'color': color, 'height': 'sm', 'action': action}
+
+
+def _reminder_bubble(item: dict[str, Any]) -> dict[str, Any]:
+    cid = item['candidate_id']
+    rows: list[dict[str, Any]] = []
+    for i, t in enumerate(item['times']):
+        rows.append({'type': 'box', 'layout': 'horizontal', 'alignItems': 'center', 'contents': [
+            _text(f'⏰ {t}', size='xl', weight='bold', color=INK, flex=3),
+            {**_time_picker('改時間', postback('rtime', id=cid, i=i), t), 'flex': 3},
+            {'type': 'button', 'style': 'link', 'height': 'sm', 'color': QUIET, 'flex': 2,
+             'action': {'type': 'postback', 'label': '刪除', 'data': postback('rdel', id=cid, i=i),
+                        'displayText': f'刪除 {t} 的提醒'}},
+        ]})
+    if not rows:
+        rows.append(_text('還沒有提醒時間，請按下面「加一個時間」設定。', size='md', color=WARN))
+    sub = '、'.join(x for x in (item.get('dose') and f"每次 {item['dose']}", item.get('timing')) if x)
+    end = f"提醒到 {item['end_date']}" if item.get('end_date') else '天數不確定，請再看一下藥袋'
+    return {
+        'type': 'bubble', 'size': 'mega',
+        'header': {'type': 'box', 'layout': 'vertical', 'contents': [
+            _text(item['name'], size='xl', weight='bold', color=INK),
+            _text(sub or '吃法請看藥袋', size='md', color=QUIET),
+        ]},
+        'body': {'type': 'box', 'layout': 'vertical', 'spacing': 'sm', 'contents': rows + [
+            _text(end, size='sm', color=QUIET)]},
+        'footer': {'type': 'box', 'layout': 'vertical', 'contents': [
+            _time_picker('➕ 加一個時間', postback('rtime', id=cid, i=len(item['times'])), style='secondary',
+                         color='#E0E0E0')]},
+    }
+
+
+def reminder_plan_message(plan: dict[str, Any]) -> dict[str, Any]:
+    """提醒時間確認：一種藥一張卡，最後一張是「時間都對」與「模擬提醒」。"""
+    if not plan['items']:
+        return {'type': 'text', 'text': '這次沒有需要固定時間提醒的藥。'}
+    if len(plan['items']) > MAX_BUBBLES - 1:
+        raise FlexError(f'一次最多設定 {MAX_BUBBLES - 1} 種藥的提醒')
+    bubbles = [_reminder_bubble(i) for i in plan['items']]
+    note = '需要時才吃的藥不會定時提醒。' if plan.get('skipped_as_needed') else ''
+    bubbles.append({
+        'type': 'bubble', 'size': 'mega',
+        'body': {'type': 'box', 'layout': 'vertical', 'spacing': 'md', 'contents': [
+            _text('提醒時間對嗎？', size='xl', weight='bold', color=INK),
+            _text('可以在前面的卡片按「改時間」調整。' + note, size='md', color=QUIET),
+        ]},
+        'footer': {'type': 'box', 'layout': 'vertical', 'spacing': 'sm', 'contents': [
+            _button('✅ 時間都對', postback('rok'), '提醒時間都對', color=OK),
+            _button('🔔 模擬提醒', postback('rsim'), '看看提醒長什麼樣子', style='secondary', color='#E0E0E0'),
+        ]},
+    })
+    return {'type': 'flex', 'altText': '請確認吃藥提醒的時間',
+            'contents': {'type': 'carousel', 'contents': bubbles}}
+
+
+def reminder_confirmed_message(plan: dict[str, Any]) -> dict[str, Any]:
+    lines = ['好的，提醒時間設定好了：']
+    for at, items in r.due_groups(plan):
+        lines.append(f"・{at} {'、'.join(i['name'] for i in items)}")
+    lines.append('（目前是展示版，時間到不會真的推播。按「模擬提醒」可以看提醒長什麼樣子。）')
+    return {'type': 'text', 'text': '\n'.join(lines),
+            'quickReply': {'items': [{'type': 'action', 'action': {
+                'type': 'postback', 'label': '🔔 模擬提醒', 'data': postback('rsim'), 'displayText': '模擬提醒'}}]}}
+
+
+def simulated_reminder_message(plan: dict[str, Any]) -> dict[str, Any]:
+    """【模擬】每個提醒時間「時間到時會送出的提醒」，一個時間一張卡，用回覆訊息顯示（不用推播額度）。"""
+    groups = r.due_groups(plan)
+    if not groups:
+        return {'type': 'text', 'text': '還沒有設定任何提醒時間。'}
+    bubbles = []
+    for at, items in groups[:MAX_BUBBLES]:
+        bubbles.append({
+            'type': 'bubble', 'size': 'mega',
+            'header': {'type': 'box', 'layout': 'vertical', 'contents': [
+                _text('【模擬提醒】', size='sm', color=QUIET)]},
+            'body': {'type': 'box', 'layout': 'vertical', 'contents': [
+                _text(r.reminder_text(at, items), size='lg', color=INK)]},
+            'footer': {'type': 'box', 'layout': 'vertical', 'contents': [
+                _button('✅ 我吃了', postback('rtaken', t=at), '我吃了', color=OK)]},
+        })
+    return {'type': 'flex', 'altText': '【模擬】吃藥時間到了',
+            'contents': {'type': 'carousel', 'contents': bubbles}}
 
 
 def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = False,
