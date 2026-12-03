@@ -40,10 +40,11 @@ class LoadTest(unittest.TestCase):
 
     def test_incoming_confirmation_is_not_trusted(self):
         raw = json.loads((SAMPLES / 'sample_c_to_d_review.json').read_text(encoding='utf-8'))
-        raw['status'] = 'confirmed'
+        raw['d_review_status'] = 'confirmed'
         raw['medications'][0]['confirmed'] = True
         r = d.load_review(raw)
-        self.assertEqual(r['status'], 'needs_confirmation')
+        self.assertEqual(r['d_review_status'], 'pending')
+        self.assertEqual(r['status'], raw['status'])  # C 組的 status 原樣保留
         self.assertFalse(r['medications'][0]['confirmed'])
 
     def test_works_with_c_group_function(self):
@@ -114,7 +115,7 @@ class FlowTest(unittest.TestCase):
         r = confirm_all(sample('case_a_multi_as_needed'))
         r = d.finalize(d.confirm_count(r, 2))
         r = d.apply_edit(r, 'local-1', 'timing', '飯前')
-        self.assertEqual(r['status'], 'needs_confirmation')
+        self.assertEqual(r['d_review_status'], 'pending')
         self.assertFalse(r['medication_count_confirmed'])
         self.assertFalse(r['medications'][0]['confirmed'])
         self.assertFalse(d.ready_for_reminders(r))
@@ -137,8 +138,42 @@ class FlowTest(unittest.TestCase):
         d.apply_edit(r, 'local-1', 'dose', '1 顆')
         self.assertIsNone(r['medications'][0]['dose'])
 
-    def test_reject(self):
-        self.assertEqual(d.reject(sample('case_c_no_medication'))['status'], 'rejected')
+    def test_cancel(self):
+        raw = sample('case_c_no_medication')
+        r = d.cancel(raw)
+        self.assertEqual(r['d_review_status'], 'cancelled')
+        self.assertEqual(r['status'], raw['status'])  # 不覆蓋 C 組的 status
+        self.assertIs(d.reject, d.cancel)
+
+
+class PrivacyCheckTest(unittest.TestCase):
+    @staticmethod
+    def checker(bad=None):
+        return lambda texts: (any(bad and bad in t for t in texts), 'candidate_only')
+
+    def test_passed_failed_required(self):
+        r = sample('case_a_multi_as_needed')
+        ok = d.apply_privacy_check(r, self.checker())
+        self.assertEqual(ok['privacy_review'], 'passed')
+        self.assertEqual(ok['privacy_filter_status'], 'candidate_only')
+        self.assertEqual(d.apply_privacy_check(r, self.checker('虛構'))['privacy_review'], 'failed')
+        self.assertEqual(d.apply_privacy_check(r, None)['privacy_review'], 'required')
+
+    def test_checker_error_is_failed(self):
+        def boom(texts):
+            raise RuntimeError('x')
+        self.assertEqual(d.apply_privacy_check(sample('case_a_multi_as_needed'), boom)['privacy_review'], 'failed')
+
+    def test_transfer_needs_both_consent_and_check(self):
+        r = sample('case_a_multi_as_needed')
+        with self.assertRaises(d.ReviewError):
+            d.allow_transfer_after_consent(d.record_consent(r, True))  # 檢查未跑
+        with self.assertRaises(d.ReviewError):
+            d.allow_transfer_after_consent(d.apply_privacy_check(r, self.checker()))  # 未同意
+        r = d.allow_transfer_after_consent(d.record_consent(d.apply_privacy_check(r, self.checker()), True))
+        self.assertTrue(d.transmission_allowed(r, 'line'))
+        self.assertFalse(d.transmission_allowed(r, 'llm'))  # can_send_to_llm 維持 false
+        self.assertFalse(r['can_schedule_reminders'])
 
 
 class GateTest(unittest.TestCase):

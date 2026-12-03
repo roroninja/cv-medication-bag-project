@@ -12,9 +12,11 @@
 | `samples/` | 虛構測試資料：原樣本、多種藥含需要時服用、藥名缺漏、整張辨識失敗 |
 | `d_flex.py` | 轉成 LINE Flex Message 圖卡、修改用 Quick Reply、數量確認、同意詢問；`handle_postback()` 處理按鈕 |
 | `flex_preview/` | 可直接貼到 Flex Message Simulator 的預覽 JSON |
-| `bot_app.py` | LINE Bot 試玩版（Flask webhook），手機上可走完整確認流程 |
+| `bot_app.py` | LINE Bot（Flask webhook）。試玩模式回覆虛構資料；正式模式接 C 組辨識並先問同意 |
+| `c_bridge.py` | 接 C 組辨識：載入 `C_RECOGNIZER`、照片寫暫存檔給 C 組、辨識完立刻刪除、轉成審查資料 |
+| `d_llm.py` | 呼叫 Gemini 把每種藥改寫成口語說明句；逐句檢查數字與時間詞，不合格或失敗就用模板句 |
 | `.env.example` | 金鑰設定範本，複製成 `.env` 後填入（`.env` 不會上傳 GitHub） |
-| `tests/` | 41 個測試（d_review 23、d_flex 12、bot_app 6） |
+| `tests/` | 74 個測試（d_review、d_flex、d_llm、c_bridge、bot_app 試玩與正式模式） |
 
 ## 執行測試
 
@@ -23,7 +25,7 @@ cd d_group
 python -m unittest discover -s tests
 ```
 
-核心程式只用 Python 標準函式庫，Python 3.9 以上。`bot_app.py` 需要 `pip install -r requirements.txt`（Flask），沒裝時它的 6 個測試會自動略過。
+核心程式只用 Python 標準函式庫，Python 3.9 以上。`bot_app.py` 需要 `pip install -r requirements.txt`（Flask），沒裝時它的測試會自動略過。
 
 ## 使用流程
 
@@ -78,9 +80,43 @@ review, replies = f.handle_postback(review, event.postback.data)
 試玩模式（`DEMO_MODE=1`）不會下載或保存照片，一律回覆 `samples/` 的虛構資料。
 選好要改的欄位後，可以點選項，也可以直接打字。使用者資料存在記憶體，重開伺服器就清空。
 
-## 尚待與 C 組約定
+## AI 說明句（d_llm）
 
-- `privacy_review` 通過後的值（程式暫定 `passed`）與由誰修改。
-- `data_transfer_allowed`、`can_send_to_llm` 由誰改成 true。
-- `status: rejected`、`d_user_consent`、`d_edited_fields` 是 D 組新增的欄位，需確認 C 組不會衝突。
-- 必填欄位暫定為藥名、每次劑量、一天幾次。
+在 `.env` 填入 `GEMINI_API_KEY`（Google AI Studio → Get API key）後重開 `bot_app.py` 即啟用。
+一份藥袋只呼叫一次 API。句子裡的數字、劑量或飯前飯後和原資料不一致時，自動改用模板句；
+使用者修改過的藥也會改用模板句。沒填 key、逾時、額度用完都不影響流程。
+正式模式需通過個資審查且使用者同意後才會送出；試玩模式只送虛構資料。
+
+## 正式模式（接 C 組辨識）
+
+流程：照片 → 下載（只在記憶體）→ 寫暫存檔 → `src/ocr_extract.recognize()` → C 組 `c_recognizer.recognize()`
+（A 品質檢查 → B 透視校正 → RapidOCR → 分組）→ **立刻刪除暫存檔** → `create_local_review_payload()`
+→ **本機個資檢查**（C 組 `privacy_filter`）→ 通過才送「同意詢問」（不含藥品資料）→ 使用者按「好」→ 才送圖卡。
+
+| 欄位 | 誰設定、怎麼設定 |
+| --- | --- |
+| `status` | C 組的欄位，D 組不改寫（`rejected` = A 組品質不合格，bot 請使用者重拍） |
+| `d_review_status` | D 組：`pending` → `confirmed`／`cancelled` |
+| `privacy_review` | `d_review.apply_privacy_check()` 實際檢查會送到 LINE 的文字：檢查器載入失敗 `required`、有個資 `failed`、沒有 `passed`。同意按鈕不會改變它 |
+| `d_user_consent` | 使用者按「好」／「不要」 |
+| `data_transfer_allowed` | `allow_transfer_after_consent()`：已同意 **且** `privacy_review == passed` 才打開 |
+| `can_send_to_llm` | 一律 `false`（C/D 約定），正式模式不呼叫 Gemini，圖卡用模板句 |
+| `can_schedule_reminders` | D 組不在確認流程中打開，交給之後的提醒模組判斷 |
+
+`.env` 設定：
+
+```
+DEMO_MODE=0
+C_RECOGNIZER=ocr_extract:recognize   # repo 根目錄 src/ocr_extract.py，c_bridge 會自動把 src/ 加進路徑
+```
+
+正式模式要用 C 組的環境（`.venv_rapid`，`requirements-c-rapidocr.txt`）再加裝 Flask 執行 bot。
+沒有 C 組環境時，可用 `C_RECOGNIZER=c_bridge:stub_recognize` 以虛構資料測試流程。
+
+## 與 C 組的約定（2026-12-03 C 組回覆）
+
+- 入口 `c_recognizer.recognize(image_path) -> grouping JSON`，D 組由 `src/ocr_extract.py` 委派。
+- `privacy_review` 依實際執行的本機過濾決定，不由同意按鈕決定；`can_send_to_llm` 維持 false。
+- D 組用 `d_review_status`，不覆蓋 C 組的 `status`；`d_user_consent`、`d_edited_fields` 可新增。
+- PRN（需要時用藥）不建立固定提醒；提醒由 D 組負責。
+- 無編號候選群組（`unstructured_review_cluster_v3`）一組不等於一種藥，要讓使用者核對數量。

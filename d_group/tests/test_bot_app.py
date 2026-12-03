@@ -26,6 +26,7 @@ class BotTest(unittest.TestCase):
         os.environ['LINE_CHANNEL_SECRET'] = SECRET
         os.environ['LINE_CHANNEL_ACCESS_TOKEN'] = 'test-token'
         os.environ['DEMO_MODE'] = '1'
+        os.environ['GEMINI_API_KEY'] = ''  # 測試不連網路
         os.environ['DEMO_SAMPLE'] = 'sample_c_to_d_review'
         import bot_app
         cls.bot = bot_app
@@ -36,6 +37,7 @@ class BotTest(unittest.TestCase):
         self.sent = []
         self.bot.SESSIONS.clear()
         self.bot.send_reply = lambda token, msgs: self.sent.append(msgs)
+        self.bot.get_display_name = lambda uid: '王小美'
         self.client = self.bot.app.test_client()
 
     def post(self, *events, secret=SECRET):
@@ -62,7 +64,8 @@ class BotTest(unittest.TestCase):
         import d_flex as f
         self.post(self.ev('message', message={'type': 'image', 'id': 'm1'}))
         self.assertIn('試玩模式', self.sent[-1][0]['text'])
-        self.assertEqual(self.sent[-1][1]['type'], 'flex')
+        self.assertIn('王小美您好', self.sent[-1][1]['text'])
+        self.assertEqual(self.sent[-1][2]['type'], 'flex')
 
         self.postback(f.postback('edit', id='local-1'))
         self.assertIn('quickReply', self.sent[-1][0])
@@ -74,8 +77,13 @@ class BotTest(unittest.TestCase):
         self.postback(f.postback('confirm', id='local-1'))
         self.assertIn('1 種藥', self.sent[-1][0]['altText'])
         self.postback(f.postback('count', n=1))
-        self.assertEqual(self.bot.SESSIONS['U1']['review']['status'], 'confirmed')
+        self.assertEqual(self.bot.SESSIONS['U1']['review']['d_review_status'], 'confirmed')
         self.assertIn('確認了', self.sent[-1][0]['text'])
+
+    def test_greeting_without_name(self):
+        self.bot.get_display_name = lambda uid: None
+        self.post(self.ev('message', message={'type': 'image', 'id': 'm1'}))
+        self.assertTrue(self.sent[-1][1]['text'].startswith('您好'))
 
     def test_postback_without_session(self):
         self.postback('action=confirm&id=local-1')
@@ -90,6 +98,123 @@ class BotTest(unittest.TestCase):
         r = self.postback('action=confirm&id=local-1')
         self.assertEqual(r.status_code, 200)
         self.assertIn('問題', self.sent[-1][0]['text'])
+
+
+@unittest.skipIf(flask is None, '需要 pip install flask')
+class FormalModeTest(unittest.TestCase):
+    """正式模式：用 c_bridge.stub_recognize 代替 C 組，下載照片也換成假的。"""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ['LINE_CHANNEL_SECRET'] = SECRET
+        os.environ['GEMINI_API_KEY'] = ''
+        import bot_app
+        import c_bridge
+        cls.bot = bot_app
+        cls.c_bridge = c_bridge
+
+    def setUp(self):
+        self.sent = []
+        b = self.bot
+        self._saved = (b.DEMO_MODE, b.download_image, b._recognizer,
+                       b.send_reply, b.get_display_name, self.c_bridge.load_privacy_checker)
+        b.DEMO_MODE = False
+        self.c_bridge.load_privacy_checker = lambda: (lambda texts: (False, 'candidate_only'))  # 假的過濾器：都沒有個資
+        b.CHANNEL_SECRET = SECRET
+        b.download_image = lambda mid: b'fake-jpeg'
+        b._recognizer = self.c_bridge.stub_recognize
+        b.send_reply = lambda token, msgs: self.sent.append(msgs)
+        b.get_display_name = lambda uid: None
+        b.SESSIONS.clear()
+        self.client = b.app.test_client()
+
+    def tearDown(self):
+        b = self.bot
+        (b.DEMO_MODE, b.download_image, b._recognizer,
+         b.send_reply, b.get_display_name, self.c_bridge.load_privacy_checker) = self._saved
+
+    post = BotTest.post
+    ev = staticmethod(BotTest.ev)
+    postback = BotTest.postback
+
+    def photo(self):
+        self.post(self.ev('message', message={'type': 'image', 'id': 'm1'}))
+
+    def test_consent_first_then_cards(self):
+        import d_flex as f
+        self.photo()
+        first = self.sent[-1]
+        self.assertEqual(len(first), 1)
+        self.assertIn('整理', first[0]['altText'])  # 同意詢問
+        self.assertNotIn('測試藥', json.dumps(first, ensure_ascii=False))  # 同意前不含藥品資料
+        self.postback(f.postback('consent', agree='1'))
+        self.assertEqual(self.sent[-1][-1]['type'], 'flex')
+        self.assertIn('2 種藥', self.sent[-1][-1]['altText'])
+        review = self.bot.SESSIONS['U1']['review']
+        self.assertEqual(review['privacy_review'], 'passed')
+        self.assertTrue(review['data_transfer_allowed'])
+        self.assertFalse(review['can_send_to_llm'])
+        # 同意後可以正常修改與確認
+        self.postback(f.postback('set', id='local-2', field='dose', value='1 顆'))
+        self.postback(f.postback('confirm', id='local-1'))
+        self.postback(f.postback('confirm', id='local-2'))
+        self.postback(f.postback('count', n=2))
+        self.assertEqual(self.bot.SESSIONS['U1']['review']['d_review_status'], 'confirmed')
+
+    def test_buttons_blocked_before_consent(self):
+        import d_flex as f
+        self.photo()
+        self.postback(f.postback('confirm', id='local-1'))
+        self.assertIn('整理', self.sent[-1][0]['altText'])  # 再問一次同意
+        self.assertFalse(self.bot.SESSIONS['U1']['review']['medications'][0]['confirmed'])
+
+    def test_decline_clears_review(self):
+        import d_flex as f
+        self.photo()
+        self.postback(f.postback('consent', agree='0'))
+        self.assertIn('不整理', self.sent[-1][0]['text'])
+        self.assertIsNone(self.bot.SESSIONS['U1']['review'])
+
+    def test_privacy_failed_no_consent_no_cards(self):
+        self.c_bridge.load_privacy_checker = lambda: (lambda texts: (any('測試藥甲' in t for t in texts), None))
+        self.photo()
+        self.assertIn('個人資料', self.sent[-1][0]['text'])
+        self.assertIsNone(self.bot.SESSIONS['U1']['review'])
+
+    def test_privacy_filter_missing_means_not_ready(self):
+        self.c_bridge.load_privacy_checker = lambda: None
+        self.photo()
+        self.assertIn('準備中', self.sent[-1][0]['text'])
+        self.assertNotIn('測試藥', json.dumps(self.sent, ensure_ascii=False))
+
+    def test_c_quality_rejected_asks_retake(self):
+        self.bot._recognizer = lambda path: {'status': 'rejected', 'retake_reason': 'blur', 'medications': []}
+        self.photo()
+        self.assertIn('再拍一次', self.sent[-1][0]['text'])
+
+    def test_recognizer_not_configured(self):
+        def boom():
+            raise self.c_bridge.RecognizerNotConfigured('沒設定')
+        self.bot._recognizer = None
+        saved = self.bot.get_recognizer
+        self.bot.get_recognizer = boom
+        try:
+            self.photo()
+        finally:
+            self.bot.get_recognizer = saved
+        self.assertIn('準備中', self.sent[-1][0]['text'])
+
+    def test_recognition_failed_asks_retake(self):
+        def bad(path):
+            raise RuntimeError('OCR crashed')
+        self.bot._recognizer = bad
+        self.photo()
+        self.assertIn('再拍一次', self.sent[-1][0]['text'])
+
+    def test_no_medication_asks_retake(self):
+        self.bot._recognizer = lambda path: {'medications': []}
+        self.photo()
+        self.assertIn('再拍一次', self.sent[-1][0]['text'])
 
 
 if __name__ == '__main__':

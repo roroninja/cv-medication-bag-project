@@ -148,7 +148,10 @@ def build_review_message(review: dict[str, Any], sentences: dict[str, str] | Non
     if len(cards) > MAX_BUBBLES:
         raise FlexError(f'一次最多顯示 {MAX_BUBBLES} 種藥，收到 {len(cards)} 種')
     sentences = sentences or {}
-    bubbles = [medication_bubble(c, sentences.get(c['candidate_id'])) for c in cards]
+    # 使用者修改過的藥，LLM 句子已經過時，改用依新資料產生的模板句
+    edited = {m['candidate_id'] for m in review['medications'] if m.get('d_edited_fields')}
+    bubbles = [medication_bubble(c, None if c['candidate_id'] in edited else sentences.get(c['candidate_id']))
+               for c in cards]
     return {
         'type': 'flex',
         'altText': f'藥袋辨識結果：共 {len(cards)} 種藥，請確認',
@@ -262,7 +265,8 @@ def done_message(review: dict[str, Any]) -> dict[str, Any]:
     return {'type': 'text', 'text': text}
 
 
-def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = False
+def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = False,
+                    sentences: dict[str, str] | None = None
                     ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """LINE Bot 收到 postback 時呼叫。回傳 (新的 review, 要回覆的訊息清單)。
 
@@ -279,25 +283,25 @@ def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = Fa
             review = d.confirm_medication(review, data['id'])
             if all(m['confirmed'] for m in review['medications']):
                 return review, [count_confirm_message(review, preview=preview)]
-            return review, [build_review_message(review, preview=preview)]
+            return review, [build_review_message(review, sentences, preview=preview)]
         if action == 'edit':
             return review, [edit_field_quick_reply(review, data['id'], preview=preview)]
         if action == 'edit_field':
             return review, [edit_value_quick_reply(data['id'], data['field'])]
         if action == 'set':
             review = apply_postback_set(review, data)
-            return review, [build_review_message(review, preview=preview)]
+            return review, [build_review_message(review, sentences, preview=preview)]
         if action == 'remove':
             review = d.remove_medication(review, data['id'])
-            return review, [build_review_message(review, preview=preview)]
+            return review, [build_review_message(review, sentences, preview=preview)]
         if action == 'count':
             review = d.finalize(d.confirm_count(review, int(data['n'])))
             return review, [done_message(review)]
         if action == 'count_wrong':
             return review, [{'type': 'text', 'text': '好的，請對照藥袋，把多的按「這不是藥」，少的請重新拍照。'},
-                            build_review_message(review, preview=preview)]
+                            build_review_message(review, sentences, preview=preview)]
         if action == 'retake':
-            return d.reject(review), [retake_message()]
+            return d.cancel(review), [retake_message()]
     except (d.ReviewError, FlexError) as exc:  # 這兩種的訊息是給使用者看的中文
         return review, [{'type': 'text', 'text': f'⚠️ {exc}'}]
     except (KeyError, ValueError, TypeError):  # 按鈕資料不完整或資料壞掉，不顯示技術訊息

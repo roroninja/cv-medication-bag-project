@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import Any
+from typing import Any, Callable
 
 SCHEMA_VERSION = 'c-to-d-local-review-v1'
 
@@ -38,8 +38,10 @@ MISSING_TEXT = '未辨識，請核對'
 # 需要時服用的藥，這些欄位空白是正常的
 AS_NEEDED_TEXT = {'frequency': '需要時才吃', 'timing': '依需要', 'duration': '依需要'}
 
-# D 組自己的狀態欄位（不在 C 組 schema 內，需與 C 組約定）
+# D 組自己的狀態欄位（C 組 2026-12-03 同意新增）。C 組的 status 不由 D 組改寫。
 D_CONSENT_KEY = 'd_user_consent'
+D_STATUS_KEY = 'd_review_status'   # pending / confirmed / cancelled
+PRIVACY_STATES = ('required', 'passed', 'failed')
 
 
 class ReviewError(ValueError):
@@ -80,8 +82,9 @@ def load_review(payload: Any) -> dict[str, Any]:
         med.setdefault('review_issues', [])
         med.setdefault('confirmed', False)
         med.setdefault('needs_confirmation', True)
-    # C 組的輸出一律從未確認開始；D 組不信任外部傳進來的確認狀態
-    review['status'] = 'needs_confirmation'
+    # C 組的輸出一律從未確認開始；D 組不信任外部傳進來的確認狀態。
+    # status 是 C 組的欄位，原樣保留；D 組的進度記在 d_review_status。
+    review[D_STATUS_KEY] = 'pending'
     review['medication_count_confirmed'] = False
     review['can_schedule_reminders'] = False
     for med in review['medications']:
@@ -199,7 +202,7 @@ def needs_retake(review: dict[str, Any]) -> bool:
 # ---------------------------------------------------------------- 使用者操作
 
 def _reset_after_change(review: dict[str, Any]) -> None:
-    review['status'] = 'needs_confirmation'
+    review[D_STATUS_KEY] = 'pending'
     review['medication_count_confirmed'] = False
     review['can_schedule_reminders'] = False
 
@@ -264,28 +267,32 @@ def confirm_count(review: dict[str, Any], user_count: int) -> dict[str, Any]:
 
 
 def finalize(review: dict[str, Any]) -> dict[str, Any]:
-    """全部確認後把整份狀態改為 confirmed。不打開 can_schedule_reminders。"""
+    """全部確認後把 d_review_status 改為 confirmed。不打開 can_schedule_reminders。"""
     if not review.get('medication_count_confirmed'):
         raise ReviewError('藥品數量尚未確認')
     if not review['medications'] or not all(m.get('confirmed') for m in review['medications']):
         raise ReviewError('還有藥沒有確認')
     new = copy.deepcopy(review)
-    new['status'] = 'confirmed'
+    new[D_STATUS_KEY] = 'confirmed'
     return new
 
 
-def reject(review: dict[str, Any]) -> dict[str, Any]:
-    """使用者選「重拍」。status 'rejected' 是建議值，需與 C 組約定。"""
+def cancel(review: dict[str, Any]) -> dict[str, Any]:
+    """使用者選「重拍」或取消。C 組的 status='rejected' 專指影像品質不合格，所以 D 組用 d_review_status。"""
     new = copy.deepcopy(review)
-    new['status'] = 'rejected'
+    new[D_STATUS_KEY] = 'cancelled'
     new['medication_count_confirmed'] = False
     new['can_schedule_reminders'] = False
+    new['data_transfer_allowed'] = False
     return new
+
+
+reject = cancel  # 舊名稱，保留相容
 
 
 def ready_for_reminders(review: dict[str, Any]) -> bool:
     """交給提醒模組前的檢查。是否真的建立提醒，仍由提醒模組看 can_schedule_reminders。"""
-    return (review.get('status') == 'confirmed'
+    return (review.get(D_STATUS_KEY) == 'confirmed'
             and review.get('medication_count_confirmed') is True
             and bool(review['medications'])
             and all(m.get('confirmed') for m in review['medications']))
@@ -307,12 +314,67 @@ def record_consent(review: dict[str, Any], agreed: bool) -> dict[str, Any]:
     return new
 
 
+# 個資檢查函式：收「會顯示給使用者的文字」清單，回傳 (是否有要阻擋的內容, 過濾器自己的狀態字串)
+PrivacyChecker = Callable[[list], tuple]
+
+
+def displayed_texts(review: dict[str, Any]) -> list[str]:
+    """會送到 LINE 顯示的所有文字：每種藥的欄位與 review_issues。"""
+    texts: list[str] = []
+    for med in review['medications']:
+        texts.extend(v for v in (med.get(f) for f in MED_FIELDS) if isinstance(v, str))
+        texts.extend(v for v in med.get('review_issues', []) if isinstance(v, str))
+    return texts
+
+
+def apply_privacy_check(review: dict[str, Any], checker: PrivacyChecker | None) -> dict[str, Any]:
+    """實際執行本機個資檢查，依結果設定 privacy_review（C/D 2026-12-03 約定）。
+
+    - checker 為 None（過濾器無法載入）→ 'required'，不能送出。
+    - 會顯示給使用者的文字裡有要阻擋的內容，或過濾器出錯 → 'failed'。
+    - 都沒有 → 'passed'。
+    C 組 create_local_review_payload() 已先把疑似個資的欄位清成 null；這裡檢查的是清完後
+    真正會送到 LINE 的內容。同意按鈕不會改變這個結果。
+    過濾器自己的狀態（例如 C 組 filter_ocr 的 candidate_only / needs_review）記在 privacy_filter_status，
+    只供除錯參考，不影響 passed / failed。
+    """
+    new = copy.deepcopy(review)
+    if checker is None:
+        new['privacy_review'] = 'required'
+        return new
+    try:
+        blocked, filter_status = checker(displayed_texts(new))
+    except Exception:  # 過濾器本身出錯 → 視為無法確認
+        new['privacy_review'] = 'failed'
+        return new
+    new['privacy_review'] = 'failed' if blocked else 'passed'
+    if filter_status is not None:
+        new['privacy_filter_status'] = str(filter_status)
+    return new
+
+
+def allow_transfer_after_consent(review: dict[str, Any]) -> dict[str, Any]:
+    """使用者同意，且本機個資檢查已通過 → 打開 data_transfer_allowed（只限送到 LINE 顯示確認畫面）。
+
+    不會改 privacy_review，也不會打開 can_send_to_llm（C 組要求維持 false）
+    與 can_schedule_reminders（要等全部確認後由提醒模組判斷）。
+    """
+    if review.get(D_CONSENT_KEY) is not True:
+        raise ReviewError('使用者尚未同意，不能打開送出開關')
+    if review.get('privacy_review') != 'passed':
+        raise ReviewError('個資檢查尚未通過，不能打開送出開關')
+    new = copy.deepcopy(review)
+    new['data_transfer_allowed'] = True
+    return new
+
+
 def transmission_allowed(review: dict[str, Any], purpose: str) -> bool:
     """purpose = 'line' 或 'llm'。
 
     C 組程式註解要求：未經審查與同意，不能把資料送到 LINE 或雲端 LLM。
     這裡要求三件事都成立：privacy_review 已通過、使用者已同意、對應開關為 true。
-    privacy_review 與開關由誰改、改成什麼值，需與 C 組約定（目前只知道有 'required'）。
+    privacy_review 由 apply_privacy_check() 依實際檢查結果設定；can_send_to_llm 依 C 組要求維持 false，
+    所以正式模式不會呼叫 Gemini，圖卡用模板句。
     """
     if purpose not in ('line', 'llm'):
         raise ReviewError("purpose 必須是 'line' 或 'llm'")

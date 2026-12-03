@@ -92,7 +92,7 @@ class FlowTest(unittest.TestCase):
         r, out = f.handle_postback(r, f.postback('confirm', id='local-1'), preview=True)
         self.assertIn('1 種藥', out[0]['altText'])
         r, out = f.handle_postback(r, f.postback('count', n=1), preview=True)
-        self.assertEqual(r['status'], 'confirmed')
+        self.assertEqual(r['d_review_status'], 'confirmed')
         self.assertIn('1 種藥的吃藥提醒', out[0]['text'])
 
     def test_errors_become_messages(self):
