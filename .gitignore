@@ -235,3 +235,42 @@ private_images/
 __pycache__/
 *.pyc
 .venv/
+
+
+# ==========================================
+# OCR Project - Local Files
+# ==========================================
+
+# 1. Python virtual environments
+.venv/
+.venv_*/
+
+# 2. Local medicine bag images
+# Includes raw and manually masked images
+test_images/
+ocr_test/
+
+# 3. OCR outputs and temporary results
+# May contain personal or medical information
+ocr_results/
+results/
+
+# 4. Local model weights
+/models/
+*.pdparams
+*.pdmodel
+*.pdiparams
+
+# 5. Local temporary files
+*.tmp
+
+# 6. Local benchmark outputs
+# Do not ignore the entire reference/ocr-benchmark/
+# because GT, scoring scripts and documentation are shared
+/reference/ocr-benchmark/out/local_*.json
+
+# 7. Local evaluation outputs
+
+# Final reviewed reports should be copied to docs/ocr-benchmark/
+# instead of committing raw OCR results
+/tests/test_images/ocr_results/

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藥你安心</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="wrap">
+  <h1>💊「藥」你安心</h1>
+  <p>藥袋智慧辨識與服藥提醒系統</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">網頁 Demo</h2>
+    <p class="muted">不需要 LINE 也能體驗完整流程：拍藥袋 → 確認 → 定時提醒 → 家屬通知。</p>
+    <form method="post" action="/demo/new">
+      <label for="name">長輩稱呼</label>
+      <input id="name" name="name" value="王阿嬤">
+      <button class="btn" type="submit">建立 Demo 帳號並開始</button>
+    </form>
+  </div>
+
+  <div class="card {{ 'ok' if line_enabled else 'notice' }}">
+    <b>LINE 機器人：{{ '已設定' if line_enabled else '尚未設定' }}</b>
+    <p class="muted">{% if line_enabled %}加入官方帳號好友即可使用。{% else %}在 .env 填入 LINE_CHANNEL_SECRET 與 LINE_CHANNEL_ACCESS_TOKEN 後重新啟動。{% endif %}</p>
+  </div>
+  <p class="muted">手機要開相機必須使用 https 網址（例如 ngrok）。</p>
+</div></body></html>

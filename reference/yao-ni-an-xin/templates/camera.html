@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拍藥袋</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="wrap">
+
+  <!-- 1. 開始 -->
+  <section id="s-start">
+    <h1>📷 拍藥袋</h1>
+    <div class="card">
+      <p style="font-size:1.2rem">1. 把藥袋<b>平放在桌上</b>，攤平一點<br>2. 按下面的按鈕<br>3. 照著<b>聲音提示</b>移動手機，對好了會<b>自動拍照</b></p>
+    </div>
+    <button class="btn" id="btn-start">開始拍照（有聲音引導）</button>
+    <label class="btn secondary" for="file-in">用手機相機拍 / 選照片</label>
+    <input type="file" id="file-in" accept="image/*" capture="environment" multiple hidden>
+    <div class="privacy card"><span>🔒</span><span>照片只在這台電腦上處理。姓名、病歷號、身分證字號、條碼會先自動塗黑，原始照片不保存。</span></div>
+    <a class="btn secondary" href="/u/{{ user.token }}">回到我的頁面</a>
+  </section>
+
+  <!-- 2. 即時引導 -->
+  <section id="s-live" hidden>
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="flash" id="flash"></div>
+      <div class="hint" id="hint">正在開啟相機…<div class="progress"><div id="prog"></div></div></div>
+    </div>
+    <div class="row">
+      <button class="btn secondary" id="btn-manual">直接拍照</button>
+      <button class="btn secondary" id="btn-cancel">取消</button>
+    </div>
+    <p class="muted" id="checks"></p>
+  </section>
+
+  <!-- 3. 處理中 -->
+  <section id="s-busy" hidden>
+    <div class="card" style="text-align:center">
+      <div class="spinner"></div>
+      <p style="font-size:1.3rem;font-weight:800">正在看藥袋上的字…</p>
+      <p class="muted">拉正照片 → 去除反光 → 辨識文字 → 遮蔽個資 → 整理用藥</p>
+    </div>
+  </section>
+
+  <!-- 4. 確認 -->
+  <section id="s-result" hidden>
+    <h1>請確認藥袋內容</h1>
+    <div id="retake"></div>
+    <div id="medlist"></div>
+    <button class="btn secondary" id="btn-read">🔊 念給我聽</button>
+    <button class="btn" id="btn-confirm">✅ 正確，建立提醒</button>
+    <button class="btn secondary" id="btn-again">📷 重拍</button>
+    <details class="card">
+      <summary>看處理後的照片（個資已遮蔽）</summary>
+      <img id="masked" class="thumb" alt="遮蔽個資後的藥袋">
+    </details>
+    <details class="card">
+      <summary>技術細節（辨識文字、反光、處理時間）</summary>
+      <pre id="tech" style="white-space:pre-wrap;font-size:.8rem"></pre>
+    </details>
+  </section>
+
+  <!-- 5. 完成 -->
+  <section id="s-done" hidden>
+    <div class="card ok"><h1>✅ 已建立提醒</h1><p id="done-msg" style="white-space:pre-line"></p></div>
+    <a class="btn" href="/u/{{ user.token }}">回到我的頁面</a>
+    <a class="btn secondary" href="/camera?t={{ user.token }}">再拍一包藥</a>
+  </section>
+</div>
+<script>
+const T = {{ user.token|tojson }};
+const PRELOADED = {{ scan|tojson if scan else 'null' }};
+</script>
+<script src="/static/camera.js"></script>
+</body></html>

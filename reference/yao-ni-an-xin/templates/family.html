@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家屬頁面</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="wrap">
+  <h1>👨‍👩‍👧 {{ user.display_name }} 的服藥狀況</h1>
+  <p class="muted">這頁模擬 LINE 家庭群組收到的通知；有綁定群組時，同樣內容也會推播到 LINE。</p>
+  <div class="card" id="alert" style="display:none"></div>
+  <h2>今天</h2>
+  <div class="card" id="today"><div class="spinner"></div></div>
+  <h2>通知紀錄</h2>
+  <div class="card feed" id="feed"><p class="muted">目前沒有通知。</p></div>
+</div>
+<script>
+const T = {{ user.token|tojson }};
+let last = 0, first = true;
+const statusZh = {taken:"✅ 已吃", pending:"⏰ 還沒到/還沒吃", missed:"❌ 沒回應", expired:"— 已過時"};
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+async function load(){
+  const d = await (await fetch(`/api/today?t=${encodeURIComponent(T)}`)).json();
+  document.getElementById("today").innerHTML = d.doses.length ? d.doses.map(x=>`
+    <div class="dose"><div class="time">${x.scheduled_at.slice(11)}</div>
+    <div class="names"><b>${esc(x.name)}</b>${statusZh[x.status]||x.status}${x.taken_at?`（${x.taken_at.slice(11)} 回報）`:""}</div></div>`).join("")
+    : '<p class="muted">今天沒有排定的藥。</p>';
+}
+async function poll(){
+  const d = await (await fetch(`/api/notifications?t=${encodeURIComponent(T)}&audience=family&since=${last}`)).json();
+  const feed = document.getElementById("feed");
+  if(d.items.length && last===0) feed.innerHTML = "";
+  for(const n of d.items){
+    last = Math.max(last, n.id);
+    feed.insertAdjacentHTML("afterbegin", `<div class="item"><div class="muted">${n.created_at.slice(5)}</div>${esc(n.text)}</div>`);
+    if(n.kind==="missed" && !first){
+      const a = document.getElementById("alert"); a.className = "card notice"; a.style.display = "";
+      a.innerHTML = `<b>${esc(n.text)}</b>`;
+      if(navigator.vibrate) navigator.vibrate([500,200,500]);
+    }
+  }
+  if(d.items.length) load();
+  first = false;
+}
+load(); poll(); setInterval(poll, 8000); setInterval(load, 60000);
+</script>
+</body></html>
