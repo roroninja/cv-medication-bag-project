@@ -144,7 +144,7 @@ def build_review_message(review: dict[str, Any], sentences: dict[str, str] | Non
     """
     _gate(review, preview)
     if d.needs_retake(review):
-        return retake_message()
+        return retake_message(d.retake_reason(review))
     cards = d.build_cards(review)
     if len(cards) > MAX_BUBBLES:
         raise FlexError(f'一次最多顯示 {MAX_BUBBLES} 種藥，收到 {len(cards)} 種')
@@ -249,8 +249,25 @@ def consent_message() -> dict[str, Any]:
     }
 
 
-def retake_message() -> dict[str, Any]:
-    return {'type': 'text', 'text': '我沒有看到藥袋，請再拍一次藥袋正面，拍的時候盡量讓字清楚喔。'}
+# 依「哪一關沒過」給不同的重拍說明。A 組的 retake_reason 與 D 組的內容檢查（d_review.retake_reason）共用。
+RETAKE_TEXTS = {
+    'no_bag': '我沒有看到藥袋。請把藥袋平放在顏色不同的桌面上，從正上方拍整個藥袋。',
+    'cut_off': '藥袋沒有拍完整，有一邊被切掉了。請退後一點，讓藥袋四個角都在畫面裡。',
+    'too_far': '藥袋太小了。請靠近一點，讓藥袋占滿大部分畫面（四個角都要在畫面裡）。',
+    'too_dark': '照片太暗了。請到亮一點的地方，或打開燈再拍一次。',
+    'too_tilted': '藥袋拍得太斜了。請把手機放平，從藥袋正上方拍。',
+    'blurry': '照片有點模糊。請拿穩手機，等對焦清楚再拍。',
+    'glare': '藥袋上有反光，看不清楚字。請換個角度或避開燈光再拍一次。',
+    'no_text': '照片裡看不到藥袋上的字。請拍藥袋印有藥名和用法的那一面。',
+    'incomplete': '藥袋上的資料好像沒有拍完整（有些藥品列沒看到）。請把整個藥袋拍進來再試一次。',
+    'user': '好的，請再拍一次藥袋正面：整個藥袋入鏡、光線充足、字要清楚。',
+    'no_medication': '我在照片裡找不到藥名和用法。請拍藥袋印有藥名和用法的那一面，整個藥袋都要入鏡。',
+}
+DEFAULT_RETAKE = '這張照片沒辦法辨識，請再拍一次藥袋正面：整個藥袋入鏡、光線充足、字要清楚。'
+
+
+def retake_message(reason: str | None = None) -> dict[str, Any]:
+    return {'type': 'text', 'text': RETAKE_TEXTS.get(reason or '', DEFAULT_RETAKE)}
 
 
 def done_message(review: dict[str, Any]) -> dict[str, Any]:
@@ -394,7 +411,7 @@ def handle_postback(review: dict[str, Any], data_str: str, *, preview: bool = Fa
             return review, [{'type': 'text', 'text': '好的，請對照藥袋，把多的按「這不是藥」，少的請重新拍照。'},
                             build_review_message(review, sentences, preview=preview)]
         if action == 'retake':
-            return d.cancel(review), [retake_message()]
+            return d.cancel(review), [retake_message('user')]
     except (d.ReviewError, FlexError) as exc:  # 這兩種的訊息是給使用者看的中文
         return review, [{'type': 'text', 'text': f'⚠️ {exc}'}]
     except (KeyError, ValueError, TypeError):  # 按鈕資料不完整或資料壞掉，不顯示技術訊息

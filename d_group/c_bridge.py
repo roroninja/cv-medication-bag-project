@@ -99,6 +99,16 @@ def load_recognizer(spec: str | None = None) -> Recognizer:
 
 _UNSET = object()
 
+# C 組結果裡「判斷要不要重拍」需要的欄位。只有狀態與數字，不含任何 OCR 文字。
+SUMMARY_KEYS = ('status', 'retake_reason', 'grouping_strategy', 'detected_numbered_rows',
+                'missing_numbered_rows', 'ocr_item_count', 'processing_seconds',
+                'detect_method', 'completeness')
+
+
+def c_summary(result: dict[str, Any]) -> dict[str, Any]:
+    """保留 C 組的辨識狀態（create_local_review_payload 會丟掉 status/retake_reason）。"""
+    return {k: result.get(k) for k in SUMMARY_KEYS if k in result}
+
 
 def to_review(result: Any, is_sensitive: Any = _UNSET) -> dict[str, Any]:
     """把 C 組回傳的東西轉成 D 組讀得進的審查資料（未確認、未同意），並實際跑一次個資檢查。
@@ -114,7 +124,9 @@ def to_review(result: Any, is_sensitive: Any = _UNSET) -> dict[str, Any]:
             payload = result
         else:
             payload = create_local_review_payload(result)
-        return d.apply_privacy_check(d.load_review(payload), is_sensitive)
+        review = d.apply_privacy_check(d.load_review(payload), is_sensitive)
+        review['c_summary'] = result.get('c_summary') or c_summary(result)
+        return review
     except (ValueError, d.ReviewError) as exc:
         raise RecognitionFailed(f'C 組回傳格式不對：{exc}') from exc
 

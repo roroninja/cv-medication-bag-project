@@ -37,6 +37,19 @@ class ToReviewTest(unittest.TestCase):
         self.assertIsNone(review['medications'][1]['dose'])
         self.assertFalse(review['can_send_to_llm'])
 
+    def test_c_summary_kept_without_text(self):
+        result = {'status': 'rejected', 'retake_reason': 'cut_off', 'grouping_strategy': 'rejected',
+                  'missing_numbered_rows': [], 'detect_method': 'full_frame', 'medications': [],
+                  'warnings': ['不應帶過來的文字']}
+        summary = c_bridge.to_review(result, is_sensitive=None)['c_summary']
+        self.assertEqual(summary['status'], 'rejected')
+        self.assertEqual(summary['retake_reason'], 'cut_off')
+        self.assertEqual(summary['detect_method'], 'full_frame')
+        self.assertNotIn('warnings', summary)
+        review = c_bridge.to_review(dict(c_bridge.stub_recognize('x'), completeness={'ok': False}),
+                                    is_sensitive=None)
+        self.assertEqual(d.retake_reason(review), 'incomplete')
+
     def test_review_payload_used_directly(self):
         payload = {'schema_version': d.SCHEMA_VERSION, 'medications': [], 'privacy_review': 'required'}
         self.assertEqual(c_bridge.to_review(payload)['medications'], [])

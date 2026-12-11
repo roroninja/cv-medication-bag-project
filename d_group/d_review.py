@@ -141,22 +141,37 @@ def pick_icons(med: dict[str, Any]) -> list[str]:
     return icons
 
 
+# 依用法換動詞：打針不能說「吃」
+ROUTE_VERBS = (('注射', '打'), ('皮下', '打'), ('外用', '擦'), ('塗', '擦'), ('吸入', '吸'),
+               ('滴眼', '點'), ('點眼', '點'), ('鼻噴', '噴'), ('舌下', '含'), ('直腸', '塞'))
+
+
+def use_verb(med: dict[str, Any]) -> str:
+    """這種藥要說「吃」「打」「擦」……；看不出來就說「吃」。"""
+    route = med.get('route') or ''
+    for key, verb in ROUTE_VERBS:
+        if key in route:
+            return verb
+    return '吃'
+
+
 def template_sentence(med: dict[str, Any]) -> str:
     """固定模板產生的口語說明句。LLM 失敗或不允許送出時使用。"""
     name = med.get('name') or '這包藥'
+    verb = use_verb(med)
     if med.get('as_needed') is True:
-        parts = [f'{name}是需要的時候才吃']
+        parts = [f'{name}是需要的時候才{verb}']
     else:
         freq = med.get('frequency')
-        parts = [f'{name}{freq}' if freq else f'{name}一天吃幾次還不確定']
+        parts = [f'{name}{freq}' if freq else f'{name}一天{verb}幾次還不確定']
     timing = med.get('timing')
     if timing:
-        parts.append(f'{timing}吃')
+        parts.append(f'{timing}{verb}')
     dose = med.get('dose')
-    parts.append(f'每次{dose}' if dose else '每次吃多少請再看一下藥袋')
+    parts.append(f'每次{dose}' if dose else f'每次{verb}多少請再看一下藥袋')
     duration = med.get('duration')
     if duration:
-        parts.append(f'要吃{duration}')
+        parts.append(f'要{verb}{duration}')
     return '，'.join(parts) + '。'
 
 
@@ -194,9 +209,31 @@ def build_cards(review: dict[str, Any]) -> list[dict[str, Any]]:
     return cards
 
 
+def retake_reason(review: dict[str, Any]) -> str | None:
+    """要請使用者重拍的原因代碼；不用重拍回傳 None。
+
+    依序檢查（c_summary 由 c_bridge 從 C 組結果保留下來，只有狀態與數字）：
+    1. A 組影像品質不合格（C status=rejected）→ A 組的 retake_reason（no_bag、cut_off、blurry…）
+    2. 讀完內容後判定藥袋不完整（C 結果的 completeness 不合格）→ 'incomplete'
+    3. 有編號的藥品列中間缺號 → 'incomplete'
+    4. 一筆藥都沒有 → 'no_text'（OCR 沒讀到字）或 'no_medication'
+    """
+    summary = review.get('c_summary') or {}
+    if summary.get('status') == 'rejected':
+        return summary.get('retake_reason') or 'no_bag'
+    completeness = summary.get('completeness') or {}
+    if completeness.get('ok') is False:
+        return 'incomplete'
+    if summary.get('missing_numbered_rows'):
+        return 'incomplete'
+    if not review['medications']:
+        return 'no_text' if summary.get('grouping_strategy') == 'no_ocr_evidence' else 'no_medication'
+    return None
+
+
 def needs_retake(review: dict[str, Any]) -> bool:
-    """沒有辨識到任何藥時，應引導重拍而不是顯示確認按鈕。"""
-    return len(review['medications']) == 0
+    """影像品質不合格、藥袋不完整或沒有辨識到任何藥時，引導重拍而不是顯示確認按鈕。"""
+    return retake_reason(review) is not None
 
 
 # ---------------------------------------------------------------- 使用者操作

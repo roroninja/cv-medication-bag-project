@@ -278,9 +278,17 @@ def handle_event(event: dict[str, Any]) -> list[dict[str, Any]]:
             except c_bridge.RecognitionFailed as exc:
                 app.logger.warning('%s', exc)
                 return [{'type': 'text', 'text': RECOGNITION_FAILED}]
-            if d.needs_retake(review):  # 含 C 組 status=rejected（A 組品質不合格）
+            summary = review.get('c_summary') or {}
+            reason = d.retake_reason(review)
+            # 只記錄是哪一關、什麼原因與數字，不記錄 OCR 文字
+            app.logger.info('辨識結果：reason=%s status=%s method=%s strategy=%s 藥品數=%d OCR 行數=%s 完整性=%s 秒數=%s',
+                            reason or 'OK', summary.get('status'), summary.get('detect_method'),
+                            summary.get('grouping_strategy'), len(review['medications']),
+                            summary.get('ocr_item_count'), (summary.get('completeness') or {}).get('found'),
+                            summary.get('processing_seconds'))
+            if reason:  # A 組品質不合格、藥袋不完整或沒讀到藥
                 session.update(review=None, pending_edit=None, sentences={})
-                return [f.retake_message()]
+                return [f.retake_message(reason)]
             if review.get('privacy_review') == 'failed':
                 session.update(review=None, pending_edit=None, sentences={})
                 return [{'type': 'text', 'text': PRIVACY_FAILED}]

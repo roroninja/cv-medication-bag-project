@@ -95,6 +95,33 @@ class CardTest(unittest.TestCase):
         self.assertTrue(d.needs_retake(r))
         self.assertEqual(d.build_cards(r), [])
 
+    def test_injection_sentence_does_not_say_eat(self):
+        med = {'name': '測試胰島素', 'route': '注射', 'timing': '晚上', 'dose': None, 'frequency': None}
+        sentence = d.template_sentence(med)
+        self.assertNotIn('吃', sentence)
+        self.assertIn('晚上打', sentence)
+        self.assertIn('每次打多少', sentence)
+        self.assertIn('吃', d.template_sentence({'name': '測試藥', 'route': '口服'}))
+
+    def test_retake_reason_order(self):
+        r = sample('sample_c_to_d_review')
+        self.assertIsNone(d.retake_reason(r))
+        self.assertFalse(d.needs_retake(r))
+        r['c_summary'] = {'status': 'rejected', 'retake_reason': 'glare'}
+        self.assertEqual(d.retake_reason(r), 'glare')
+        r['c_summary'] = {'status': 'rejected'}
+        self.assertEqual(d.retake_reason(r), 'no_bag')
+        r['c_summary'] = {'status': 'needs_user_confirmation', 'completeness': {'ok': False}}
+        self.assertEqual(d.retake_reason(r), 'incomplete')
+        r['c_summary'] = {'status': 'needs_user_confirmation', 'completeness': {'ok': None}}
+        self.assertIsNone(d.retake_reason(r))  # 沒做檢查不等於不完整
+        r['c_summary'] = {'missing_numbered_rows': [2]}
+        self.assertEqual(d.retake_reason(r), 'incomplete')
+        empty = sample('case_c_no_medication')
+        self.assertEqual(d.retake_reason(empty), 'no_medication')
+        empty['c_summary'] = {'grouping_strategy': 'no_ocr_evidence'}
+        self.assertEqual(d.retake_reason(empty), 'no_text')
+
 
 class FlowTest(unittest.TestCase):
     def test_full_flow(self):

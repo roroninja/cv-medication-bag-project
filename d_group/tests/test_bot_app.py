@@ -217,7 +217,23 @@ class FormalModeTest(unittest.TestCase):
     def test_c_quality_rejected_asks_retake(self):
         self.bot._recognizer = lambda path: {'status': 'rejected', 'retake_reason': 'blur', 'medications': []}
         self.photo()
-        self.assertIn('再拍一次', self.sent[-1][0]['text'])
+        self.assertIn('再拍一次', self.sent[-1][0]['text'])  # 不認得的原因 → 一般重拍說明
+
+    def test_retake_message_follows_a_reason(self):
+        self.bot._recognizer = lambda path: {'status': 'rejected', 'retake_reason': 'cut_off', 'medications': []}
+        self.photo()
+        self.assertIn('四個角', self.sent[-1][0]['text'])
+        self.assertNotIn('沒有看到藥袋', self.sent[-1][0]['text'])
+        self.assertIsNone(self.bot.SESSIONS['U1']['review'])
+
+    def test_incomplete_bag_asks_retake_even_with_medications(self):
+        good = self.c_bridge.stub_recognize('x')
+        good['completeness'] = {'ok': False, 'found': 'cut:right'}
+        self.bot._recognizer = lambda path: good
+        self.photo()
+        self.assertIn('沒有拍完整', self.sent[-1][0]['text'])
+        self.assertIsNone(self.bot.SESSIONS['U1']['review'])
+        self.assertNotIn('測試藥', json.dumps(self.sent, ensure_ascii=False))
 
     def test_recognizer_not_configured(self):
         def boom():
@@ -241,7 +257,10 @@ class FormalModeTest(unittest.TestCase):
     def test_no_medication_asks_retake(self):
         self.bot._recognizer = lambda path: {'medications': []}
         self.photo()
-        self.assertIn('再拍一次', self.sent[-1][0]['text'])
+        self.assertIn('找不到藥名', self.sent[-1][0]['text'])
+        self.bot._recognizer = lambda path: {'grouping_strategy': 'no_ocr_evidence', 'medications': []}
+        self.photo()
+        self.assertIn('看不到藥袋上的字', self.sent[-1][0]['text'])
 
 
 if __name__ == '__main__':

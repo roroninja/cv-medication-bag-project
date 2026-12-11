@@ -104,21 +104,26 @@ class EndToEndTest(unittest.TestCase):
         path = str(pathlib.Path(tmp.name) / 'fake.jpg')
         pathlib.Path(path).write_bytes(b'fake')
         image = np.zeros((1400, 1000, 3), dtype=np.uint8)
-        qa = ({'quality_ok': True, 'corners': [[0, 0], [999, 0], [999, 1399], [0, 1399]]} if quality_ok
+        qa = ({'quality_ok': True, 'corners': [[0, 0], [999, 0], [999, 1399], [0, 1399]],
+               'metrics': {'detect_method': 'full_frame'}} if quality_ok
               else {'quality_ok': False, 'retake_reason': 'blur', 'corners': None})
-        fake = lambda p: c_recognizer._run(  # noqa: E731
-            p, load_image=lambda _: image, check_quality=lambda _: qa,
-            rectify=lambda img, corners: (img, None, {}), engine=FakeOCR(ocr_sets), converter=Identity())
-        with mock.patch.object(c_recognizer, 'recognize', fake):
+        ab = lambda: (lambda _: image, lambda _: qa, lambda img, corners: (img, None, {}))  # noqa: E731
+        with mock.patch.object(c_recognizer, '_ab_components', ab), \
+                mock.patch.object(c_recognizer, '_ocr_engine', lambda: FakeOCR(ocr_sets)), \
+                mock.patch.object(c_recognizer, '_s2t', lambda: Identity()):
             return c.recognize(path)
 
     def to_review(self, grouping):
         import c_bridge
         return c_bridge.to_review(grouping)
 
+    BAG = [item('姓名：虛構測試', 60, 35), item('學名含量Lorazepam', 80, 350),
+           item('每次1錠', 80, 460), item('口服需要時睡前使用', 80, 540)] + \
+          [item(f'注意事項{i}', 80, 650 + 60 * i) for i in range(6)]
+
     def test_photo_to_review_privacy_passed(self):
-        grouping = self.run_c([[item('姓名：虛構測試', 15, 35), item('學名含量Lorazepam', 80, 350),
-                                item('每次1錠', 80, 460), item('口服需要時睡前使用', 80, 540)]])
+        grouping = self.run_c([self.BAG])
+        self.assertTrue(grouping['completeness']['ok'], grouping['completeness'])
         review = self.to_review(grouping)
         self.assertEqual(review['medications'][0]['name'], 'Lorazepam')
         self.assertNotIn('虛構測試', str(review))
@@ -133,6 +138,39 @@ class EndToEndTest(unittest.TestCase):
         import d_review as d
         review = self.to_review(self.run_c([], quality_ok=False))
         self.assertTrue(d.needs_retake(review))
+        self.assertEqual(d.retake_reason(review), 'blur')
+
+    def test_text_cut_by_edge_means_retake(self):
+        import d_review as d
+        cut = self.BAG + [item(f'被切斷的字{i}', 900, 100 + 80 * i, width=100) for i in range(4)]  # 右緣 x=1000
+        grouping = self.run_c([cut])
+        self.assertEqual(grouping['detect_method'], 'full_frame')
+        self.assertEqual(grouping['completeness']['cut_sides'], ['right'])
+        review = self.to_review(grouping)
+        self.assertEqual(d.retake_reason(review), 'incomplete')
+        self.assertTrue(d.needs_retake(review))
+
+
+class CompletenessTest(unittest.TestCase):
+    def box(self, x0, y0, x1, y1):
+        return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+    def test_rules(self):
+        inside = [self.box(100, 100 + 50 * i, 500, 130 + 50 * i) for i in range(10)]
+        self.assertTrue(c.check_completeness((1400, 1000, 3), inside)['ok'])
+        few = c.check_completeness((1400, 1000, 3), inside[:3])
+        self.assertFalse(few['ok'])
+        self.assertEqual(few['found'], 'few_text:3')
+        two_edge = inside + [self.box(0, 300, 200, 330), self.box(0, 400, 200, 430)]
+        self.assertTrue(c.check_completeness((1400, 1000, 3), two_edge)['ok'])  # 偶爾 1、2 個碰邊不算
+        bottom = inside + [self.box(100 * i, 1390, 100 * i + 80, 1399) for i in range(3)]
+        result = c.check_completeness((1400, 1000, 3), bottom, 'full_frame')
+        self.assertEqual(result['cut_sides'], ['bottom'])
+        self.assertFalse(result['ok'])
+        self.assertTrue(c.check_completeness((1400, 1000, 3), bottom, 'paper')['ok'])  # 看得到外框時放寬
+        five = inside + [self.box(100 * i, 1390, 100 * i + 80, 1399) for i in range(5)]
+        self.assertFalse(c.check_completeness((1400, 1000, 3), five, 'paper')['ok'])
+        self.assertIsNone(c.check_completeness(None, [])['ok'])
 
 
 if __name__ == '__main__':
