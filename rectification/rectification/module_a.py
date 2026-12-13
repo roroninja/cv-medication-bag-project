@@ -38,6 +38,8 @@ THRESHOLDS = {
 
 WORK_LONG_SIDE = 600           # detection runs on a downscaled copy
 FULL_FRAME_AREA = 0.90         # bag area ratio above which the bag fills the frame
+PAPER_FILL_AREA = 0.95         # white-paper region this large (touching all borders) fills the frame
+FULL_FRAME_TEXT_AREA = 0.70    # ... then text covering this much is enough to call it full frame
 CLEAR_MARGIN = 0.05            # paper outline this far from a border leaves background visible
 TEXT_STRIP = 0.02              # width of the border strip checked for printed text
 TEXT_COVER = 0.50              # text covering this much of a border strip reaches that border
@@ -46,11 +48,17 @@ REFINE_TRIM = 0.15             # ignore this fraction at both ends of each side
 REFINE_FINE_EPS = 0.01         # finer polygon used to detect cut corners
 REFINE_RADIUS = 0.10           # vertices this close to a corner indicate a cut corner
 NORM_SIZE = (600, 800)         # (w, h) of the normalized bag used for metrics
+GLARE_MIN_V = 240              # glare is at least this bright (0-255)
+GLARE_ABOVE_PAPER = 15         # ... and this much brighter than the paper around it
+GLARE_MAX_S = 40               # ... and almost colourless (low saturation)
 LINE_MIN_LEN = 0.20            # Hough segments shorter than this (x short side) are ignored
 LINE_TOP_K = 8                 # strongest candidate lines kept per direction
 EDGE_TOL = 0.012               # an outline point within this distance of an edge is supported
 SIDE_CONTRAST = 10.0           # min gray-level step across every side of a real bag outline
+SIDE_CONTRAST_RATIO = 0.30     # weakest side step / strongest side step
 MIN_EDGE_SUPPORT = 0.55        # min fraction of the outline lying on image edges
+MIN_COVERAGE = 0.97            # min share of the bag region the outline must contain
+COVERAGE_SLIVER = 0.03         # bag outside the outline thinner than this (x short side) is ignored
 
 
 # ---------------------------------------------------------------------------
@@ -260,17 +268,42 @@ def _edge_map(small):
     return gray, cv2.Canny(gray, int(max(10, 0.5 * med)), int(min(255, 1.2 * med)))
 
 
-def _edge_support(quad, dist, tol, n=240):
-    """Fraction of points sampled along the outline that lie near an image edge."""
+def _edge_support(quad, dist, tol, n=240, region=None):
+    """Fraction of points sampled along the outline that lie near an image edge.
+
+    When the bag runs out of the frame, its outline follows the frame border there.
+    With region (a mask of the bag region) given, a point on the frame border also
+    counts, but only where the bag region actually reaches the border."""
     q = order_corners(quad)
     pts = np.concatenate([q[i] + (q[(i + 1) % 4] - q[i]) * t[:, None]
                           for i in range(4) for t in [np.linspace(0, 1, n // 4, endpoint=False)]])
-    xy = np.clip(np.round(pts).astype(int), 0, [dist.shape[1] - 1, dist.shape[0] - 1])
-    return float((dist[xy[:, 1], xy[:, 0]] <= tol).mean())
+    h, w = dist.shape
+    xy = np.clip(np.round(pts).astype(int), 0, [w - 1, h - 1])
+    ok = dist[xy[:, 1], xy[:, 0]] <= tol
+    if region is not None:
+        near = ((pts[:, 0] <= tol) | (pts[:, 1] <= tol) | (pts[:, 0] >= w - 1 - tol)
+                | (pts[:, 1] >= h - 1 - tol))
+        ok |= near & (region[xy[:, 1], xy[:, 0]] > 0)
+    return float(ok.mean())
 
 
 def _side_contrast(quad, gray, offset):
-    """Smallest brightness step between just inside and just outside of each side.
+    return min(_side_steps(quad, gray, offset))
+
+
+def _contrast_ok(quad, gray, offset):
+    """Every side must show a clear paper-vs-table step, and no side may be much
+    weaker than the others: a side that cuts across the bag (e.g. a diagonal where
+    the outline skipped a corner) has paper on both sides and only a small step."""
+    steps = [x for x in _side_steps(quad, gray, offset) if np.isfinite(x)]
+    if not steps:
+        return True
+    return min(steps) >= SIDE_CONTRAST and min(steps) >= SIDE_CONTRAST_RATIO * max(steps)
+
+
+def _side_steps(quad, gray, offset):
+    """Brightness step between just inside and just outside, for each side
+    (inf for a side lying on the frame border).
     A real bag outline separates paper from table on all four sides; a shadow
     border or a printed frame line does not."""
     q = order_corners(quad)
@@ -296,7 +329,7 @@ def _side_contrast(quad, gray, offset):
         ii = np.clip(np.round(inside[ok]).astype(int), 0, [w - 1, h - 1])
         diff = gray[ii[:, 1], ii[:, 0]].astype(np.float32) - gray[oo[:, 1], oo[:, 0]]
         steps.append(float(np.median(np.abs(diff))))
-    return min(steps)
+    return steps
 
 
 def _hough_lines(edges, min_len):
@@ -330,7 +363,31 @@ def _intersect_polar(l1, l2):
     return np.linalg.solve(a, np.array([l1[1], l2[1]]))
 
 
-def _refine_with_lines(quad, small):
+def _region_mask(contour, shape):
+    mask = np.zeros(shape[:2], np.uint8)
+    if contour is not None:
+        cv2.fillPoly(mask, [cv2.convexHull(contour).reshape(-1, 2).astype(np.int32)], 255)
+    return mask
+
+
+def _coverage(quad, region):
+    """Share of the bag region (convex hull of its contour) inside the quadrilateral.
+    An outline that cuts across the bag (e.g. a diagonal where a corner left the
+    frame) leaves part of the region outside."""
+    total = cv2.countNonZero(region)
+    if total == 0:
+        return 1.0
+    q = np.zeros_like(region)
+    cv2.fillPoly(q, [np.round(order_corners(quad)).astype(np.int32)], 255)
+    outside = cv2.bitwise_and(region, cv2.bitwise_not(q))
+    # A thin sliver along the sides is normal (the region is a little blurred and
+    # padded); only a thick piece of bag outside the outline counts.
+    k = max(3, int(COVERAGE_SLIVER * min(region.shape[:2])) | 1)
+    outside = cv2.erode(outside, np.ones((k, k), np.uint8))
+    return 1.0 - cv2.countNonZero(outside) / total
+
+
+def _refine_with_lines(quad, small, contour=None):
     """Replace an outline that does not follow real edges (e.g. cut short by a
     shadow on the bag) with the best quadrilateral built from 4 straight lines.
 
@@ -344,14 +401,27 @@ def _refine_with_lines(quad, small):
     dist = cv2.distanceTransform(255 - edges, cv2.DIST_L2, 3)
     tol, offset = EDGE_TOL * short, 0.012 * short + 3
     q0 = order_corners(quad)
+    region = _region_mask(contour, gray.shape) if contour is not None else None
 
     def good(q):
-        return (_edge_support(q, dist, tol) >= MIN_EDGE_SUPPORT
-                and _side_contrast(q, gray, offset) >= SIDE_CONTRAST)
+        return (_edge_support(q, dist, tol, region=region) >= MIN_EDGE_SUPPORT
+                and _contrast_ok(q, gray, offset)
+                and (region is None or _coverage(q, region) >= MIN_COVERAGE))
 
     if good(q0):
         return q0, False
     fam = _hough_lines(edges, int(LINE_MIN_LEN * short))
+    if region is not None:
+        # Where the bag runs out of the frame, the frame border is one of its sides
+        reach = 0.02 * short
+        if cv2.countNonZero(region[:2, :]) > reach:
+            fam["h"].append([np.pi / 2, 0.0, 0.0])
+        if cv2.countNonZero(region[-2:, :]) > reach:
+            fam["h"].append([np.pi / 2, float(h - 1), 0.0])
+        if cv2.countNonZero(region[:, :2]) > reach:
+            fam["v"].append([0.0, 0.0, 0.0])
+        if cv2.countNonZero(region[:, -2:]) > reach:
+            fam["v"].append([0.0, float(w - 1), 0.0])
     area0 = cv2.contourArea(q0)
     margin = 0.02 * short
     best, best_score = None, -1.0
@@ -372,8 +442,10 @@ def _refine_with_lines(quad, small):
                     area = cv2.contourArea(q)
                     if area < 0.95 * area0:          # must not shrink (e.g. to a printed frame)
                         continue
-                    support = _edge_support(q, dist, tol)
-                    if support < MIN_EDGE_SUPPORT or _side_contrast(q, gray, offset) < SIDE_CONTRAST:
+                    support = _edge_support(q, dist, tol, region=region)
+                    if support < MIN_EDGE_SUPPORT or not _contrast_ok(q, gray, offset):
+                        continue
+                    if region is not None and _coverage(q, region) < MIN_COVERAGE:
                         continue
                     score = support * area
                     if score > best_score:
@@ -414,21 +486,30 @@ def _locate(image):
     # The bag fills the whole frame (close-up or already cropped photo).
     # The text blob alone is not enough: on a textured background or with a second
     # bag behind it, it can cover the frame even though background is visible.
-    if blob is not None and blob["area"] >= FULL_FRAME_AREA and not background_visible:
-        # The outline of the text blob follows the bag where its edges are visible
-        # and the frame border elsewhere, which is closer than the four image corners
-        return order_corners(blob["quad"] / scale), "full_frame", text_sides
+    # The paper itself also covers the whole frame (all four borders) while the
+    # printed text covers most of it: a close-up, a scan or a digital image.
+    paper_fills = (paper is not None and paper["area"] >= PAPER_FILL_AREA
+                   and len(paper["touched"]) == 4)
+    if blob is not None and not background_visible and (
+            blob["area"] >= FULL_FRAME_AREA
+            or (paper_fills and blob["area"] >= FULL_FRAME_TEXT_AREA)):
+        # No bag edge is visible, so the bag cannot be located more exactly than the
+        # frame. The outline of the text blob is not a bag edge (its sides follow
+        # wherever the text ends), and warping to it would skew an image that is
+        # already straight, so the four image corners are used: no perspective change.
+        frame = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]])
+        return frame, "full_frame", text_sides
 
     # Prefer the tighter white-paper outline, unless it leaks into a white
     # background, i.e. it touches more image borders than the text blob
     if paper is not None and (blob is None or len(paper["touched"]) <= len(blob["touched"])):
         quad = _refine_cut_corners(paper["quad"], paper["contour"], small.shape)
-        quad, moved = _refine_with_lines(quad, small)
+        quad, moved = _refine_with_lines(quad, small, paper["contour"])
         return order_corners(quad / scale), "paper+lines" if moved else "paper", text_sides
     if blob is not None:
         # The text blob may include a thin strip of background; a slightly larger
         # outline is safer than one that cuts off printed text
-        quad, moved = _refine_with_lines(blob["quad"], small)
+        quad, moved = _refine_with_lines(blob["quad"], small, blob["contour"])
         return order_corners(quad / scale), "blob+lines" if moved else "blob", text_sides
     return None, None, []
 
@@ -442,6 +523,23 @@ def detect_bag(image):
 # ---------------------------------------------------------------------------
 # Quality metrics
 # ---------------------------------------------------------------------------
+def glare_mask(hsv):
+    """Glare = clearly brighter than the bag's own paper, almost saturated, colourless.
+
+    A fixed rule (brightness > 240) counts the paper itself as glare when the paper
+    is very white: a scanned or digital image (paper = 255) or a well-lit photo.
+    So the paper brightness is estimated first (the median: most of a bag is paper),
+    and only pixels at least GLARE_ABOVE_PAPER brighter than it count. When the paper
+    itself is already near the maximum, glare cannot be told apart from it, and none
+    is reported."""
+    v, s = hsv[..., 2], hsv[..., 1]
+    paper = float(np.median(v))
+    level = max(GLARE_MIN_V, paper + GLARE_ABOVE_PAPER)
+    if level > 255:
+        return np.zeros(v.shape, bool)
+    return (v >= level) & (s < GLARE_MAX_S)
+
+
 def compute_metrics(image, corners):
     h, w = image.shape[:2]
     c = np.asarray(corners, dtype=np.float32)
@@ -458,7 +556,7 @@ def compute_metrics(image, corners):
     gray = cv2.cvtColor(norm, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(norm, cv2.COLOR_BGR2HSV)
 
-    glare = ((hsv[..., 2] > 240) & (hsv[..., 1] < 40)).astype(np.uint8)
+    glare = glare_mask(hsv).astype(np.uint8)
     n_lab, _, stats, _ = cv2.connectedComponentsWithStats(glare, connectivity=8)
     largest_blob = stats[1:, cv2.CC_STAT_AREA].max() if n_lab > 1 else 0
     total = gray.size
