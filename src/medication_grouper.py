@@ -25,12 +25,17 @@ FREQUENCY = re.compile(
     # 每日3餐後 / 一天三餐飯前: N meals a day means N times a day
     r"|(?:每日|每天|一天|一日)\s*(?:[一二三四]|[1-4])\s*餐\s*飯?\s*[前後中]?"
     r"|每(?:晚|早|晨)", re.I)
-# English wording is a fallback only: a Chinese frequency on the bag wins.
-FREQUENCY_EN = re.compile(
+# Fallback wording only: an explicit "每日N次" style frequency on the bag wins.
+#   English (three times a day, BID) and time-of-day lists (早、晚使用 = twice a day,
+#   早、午、晚 = three times a day) that do not state a count.
+FREQUENCY_FALLBACK = re.compile(
     r"\b(?:once|twice|(?:three|four|[1-4])\s+times)\s+(?:a|per|each)\s+day\b"
-    r"|\bevery\s+\d+\s+hours?\b|\b(?:QD|BID|TID|QID|Q\d{1,2}H)\b", re.I)
+    r"|\bevery\s+\d+\s+hours?\b|\b(?:QD|BID|TID|QID|Q\d{1,2}H)\b"
+    r"|早\s*[、,，及和]?\s*午\s*[、,，及和]?\s*晚(?:\s*[、,，及和]?\s*睡前)?\s*(?:各)?\s*(?:使用|服用|一次|各一次)"
+    r"|早\s*[、,，及和]?\s*晚\s*(?:各)?\s*(?:使用|服用|一次|各一次)", re.I)
+FREQUENCY_EN = FREQUENCY_FALLBACK  # backwards-compatible name
 DOSE = re.compile(r"(?:每次|一次|每回)\s*[:：]?\s*(?:服用|使用)?\s*(?:\d+(?:\.\d+)?|半)\s*(?:錠|顆|粒|包|片|滴|支|毫升|ml|mL|噴|吸|單位|cc)", re.I)
-DURATION = re.compile(r"(?:共|給藥天數\s*[:：]?|給藥天份\s*[:：]?|(?:處方|用藥|給藥)?(?:天數|日數)\s*[:：]?)\s*\d{1,3}\s*(?:天|日|天份|日份)"
+DURATION = re.compile(r"(?:共|給藥天數\s*[:：]?|給藥天份\s*[:：]?|(?:處方|用藥|給藥)?(?:天數|日數)\s*[】\]]?\s*[:：]?)\s*\d{1,3}\s*(?:天|日|天份|日份)"
                       r"|(?<![\d/.])\d{1,3}\s*(?:天份|日份)", re.I)
 QUANTITY = re.compile(r"(?:共|(?:發藥量|總量|總數量|數量|藥量)\s*[:：]?)\s*\d+(?:\.\d+)?\s*(?:錠|顆|粒|包|片|瓶|支|袋|盒|罐|條|ml|mL)", re.I)
 TIMING = re.compile(r"(?:睡前|飯前|飯後|空腹|早晚|早餐後|午餐後|晚餐後|早上|中午|晚上|三餐後|[一二三四1-4]?餐\s*[前後中]|隨餐)", re.I)
@@ -373,14 +378,18 @@ def _v2_feed(group: dict[str, Any], line: dict[str, Any]) -> None:
     ):
         match = regex.search(text)
         if match:
+            found = match.group(0)
+            if field in ('duration', 'total_quantity'):
+                # keep the amount, drop a printed label: "【天數】28天" / "發藥量：84粒" -> "28天" / "84粒"
+                found = re.sub(r'^[^\d共]*', '', found) or found
             current = group[field]['value']
-            if field == 'frequency' and current and FREQUENCY_EN.fullmatch(current):
-                group[field] = _evidence(match.group(0).strip(), [lid])  # Chinese wins
+            if field == 'frequency' and current and FREQUENCY_FALLBACK.fullmatch(current):
+                group[field] = _evidence(found.strip(), [lid])  # explicit wording wins
             else:
-                _record(group, field, match.group(0), lid)
-    english = FREQUENCY_EN.search(text)
-    if english and group['frequency']['value'] is None:
-        _record(group, 'frequency', english.group(0), lid)
+                _record(group, field, found, lid)
+    fallback = FREQUENCY_FALLBACK.search(text)
+    if fallback and group['frequency']['value'] is None:
+        _record(group, 'frequency', fallback.group(0), lid)
     if re.search(r'\bORAL\b', text, re.I) and group['route']['value'] is None:
         _record(group, 'route', 'ORAL', lid)
     if PRN.search(text):
@@ -474,7 +483,16 @@ def _v3_clean_value(text: str) -> str:
     text = re.sub(r'(\d)\.\s+(\d)', r'\1.\2', text)      # "2. 5mcg" -> "2.5mcg"
     text = _V3_VALUE_STOP.split(text, 1)[0]
     text = re.sub(r'^[#*★☆●○•\s]+', '', text)
+    text = re.sub(r'^\d(?=[A-Z][a-z]{2,})', '', text)        # "1Telowsin" <- "】Telowsin"
     return re.sub(r'\s+', ' ', text).strip(' ,，;；:：-－#/')
+
+
+def _v3_unbracket_label(text: str) -> str:
+    """'【 藥 名 】Telowsin' / '[藥品名稱] X' -> '藥名：Telowsin' / '藥品名稱：X'."""
+    m = re.match(r'^\s*[【\[]\s*((?:[\u4e00-\u9fff]\s*){2,6}?)\s*[】\]]\s*(.*)$', text)
+    if not m:
+        return text
+    return re.sub(r'\s+', '', m.group(1)) + '：' + m.group(2)
 
 
 def _v3_labelled_name(text: str) -> str | None:
@@ -553,7 +571,7 @@ def _v3_unstructured(originals: list[dict[str, Any]], *, had_spurious_rows: bool
 
     def label_value(index: int, item: dict[str, Any]) -> str | None:
         """Value text if this item is a medication-name label, else None."""
-        label = _V3_LABEL.match(item['text'])
+        label = _V3_LABEL.match(_v3_unbracket_label(item['text']))
         if label:
             return label.group(1)
         tail = _V3_SPLIT_LABEL_TAIL.match(item['text'])
@@ -618,7 +636,7 @@ def _v3_unstructured(originals: list[dict[str, Any]], *, had_spurious_rows: bool
         """'每次' + '1粒' or '給藥天份：30' + '天' printed as separate OCR boxes.
         Only pairs on one row with a small gap, and only if neither box alone
         yields a field: a fact split by OCR, not two different columns."""
-        fields = (DOSE, FREQUENCY, DURATION, QUANTITY)
+        fields = (DOSE, FREQUENCY, FREQUENCY_FALLBACK, DURATION, QUANTITY)
         out = []
         for a in originals:
             if any(r.search(a['text']) for r in fields) or _V3_PRIVATE.search(a['text']):
@@ -641,7 +659,7 @@ def _v3_unstructured(originals: list[dict[str, Any]], *, had_spurious_rows: bool
         if _V3_PRIVATE.search(item['text']):
             continue
         if (DOSE.search(item['text']) or FREQUENCY.search(item['text']) or
-                DURATION.search(item['text']) or QUANTITY.search(item['text']) or
+                FREQUENCY_FALLBACK.search(item['text']) or DURATION.search(item['text']) or QUANTITY.search(item['text']) or
                 (PRN.search(item['text']) and len(item['text']) < 75) or
                 (ROUTE.search(item['text']) and len(item['text']) < 75)):
             _v2_feed(group, item)

@@ -154,6 +154,40 @@ class LabelLayoutTests(unittest.TestCase):
         g = single(ocr((134, 710, '中文名稱：示範康錠50毫克')))
         self.assertEqual(val(g, 'medication_name'), '示範康錠50毫克')
 
+    def test_bracketed_label_and_time_of_day_frequency(self):
+        g = single(ocr(
+            (854, 433, '【天數】28天'),
+            (60, 527, '【 藥 名 】Demotin 2mg tab'),
+            (218, 579, '示範降錠'),
+            (61, 791, '【用法用量】口服'),
+            (216, 832, '早、晚使用'),
+            (212, 874, '每次1粒'),
+        ))
+        self.assertEqual(val(g, 'medication_name'), 'Demotin 2mg tab')
+        self.assertIn('示範降錠', names(g))
+        self.assertEqual(val(g, 'frequency'), '早、晚使用')
+        self.assertEqual(val(g, 'duration'), '28天')
+        self.assertEqual(val(g, 'dose'), '每次1粒')
+
+    def test_ocr_junk_digit_before_latin_name(self):
+        # low-resolution photo: "】" of an unreadable label OCR'd as "1"
+        g = single(ocr((60, 527, '[2W】'), (186, 523, '1Demotin 2mg tab'),
+                       (217, 621, 'Demozosin 2mg')))
+        self.assertEqual(val(g, 'medication_name'), 'Demotin 2mg')
+        self.assertIn('Demozosin 2mg', names(g))
+
+    def test_explicit_frequency_wins_over_time_of_day_list(self):
+        g = single(ocr((109, 611, '用法用量：早晚使用，口服'), (109, 650, '1天2次'),
+                       (109, 700, '藥名：Demotab 5mg')))
+        self.assertEqual(val(g, 'frequency'), '1天2次')
+        self.assertNotIn('frequency 有多筆不同候選，需核對', g['issues'])
+
+    def test_three_times_time_of_day_list(self):
+        g = single(ocr((109, 700, '藥名：Demotab 5mg'), (109, 750, '早、午、晚飯後使用')))
+        self.assertIsNone(val(g, 'frequency'))          # "飯後使用" is timing wording, no count
+        g = single(ocr((109, 700, '藥名：Demotab 5mg'), (109, 750, '早、午、晚各使用一次')))
+        self.assertIsNotNone(val(g, 'frequency'))
+
     def test_personal_fields_never_become_names(self):
         g = single(ocr(
             (80, 300, '姓名：示範者'), (80, 340, '醫師：示範醫師'),
