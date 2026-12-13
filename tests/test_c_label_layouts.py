@@ -188,6 +188,18 @@ class LabelLayoutTests(unittest.TestCase):
         g = single(ocr((109, 700, '藥名：Demotab 5mg'), (109, 750, '早、午、晚各使用一次')))
         self.assertIsNotNone(val(g, 'frequency'))
 
+    def test_payload_dose_without_prefix_for_d_template(self):
+        # D writes "每次{dose}" itself; C must not send "每次1粒" (-> "每次每次1粒")
+        from c_to_d_interface import create_local_review_payload
+        result = group_medications_from_full_ocr(ocr(
+            (80, 300, '藥名：Demotab 5mg'), (80, 350, '每次服用 0.5 顆'), (80, 400, '每日1次')))
+        med = create_local_review_payload(result)['medications'][0]
+        self.assertEqual(med['dose'], '0.5 顆')
+        self.assertEqual(med['frequency'], '每日1次')                 # frequency untouched
+        self.assertEqual(set(med), {'candidate_id', 'row_number', 'grouping_mode', 'name', 'route',
+                                    'dose', 'frequency', 'timing', 'duration', 'total_quantity',
+                                    'as_needed', 'needs_confirmation', 'confirmed', 'review_issues'})
+
     def test_personal_fields_never_become_names(self):
         g = single(ocr(
             (80, 300, '姓名：示範者'), (80, 340, '醫師：示範醫師'),
