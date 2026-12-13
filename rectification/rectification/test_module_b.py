@@ -5,9 +5,10 @@ Usage (run inside the rectification/ folder):
     python test_module_b.py
     python test_module_b.py --images test_images --out results/module_b
     python test_module_b.py --only-ok          # skip photos Module A says to retake
+    python test_module_b.py --enhance shadow   # none / shadow / full / auto (default)
 
 Outputs (in --out):
-    enhanced/<photo>.jpg    rectified + shadow removal + contrast  <- give this to OCR
+    enhanced/<photo>.jpg    rectified + enhancement chosen with --enhance  <- give this to OCR
     rectified/<photo>.jpg   rectified only (perspective correction)
     failed/<photo>.jpg      photos where no bag was found (original, for checking)
     manifest.csv            per photo: status, Module A verdict, corners, aspect ratio, file names
@@ -20,7 +21,7 @@ from pathlib import Path
 import cv2
 
 from module_a import load_image
-from module_b import process
+from module_b import DEFAULT_ENHANCE, ENHANCE_MODES, process
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -31,6 +32,8 @@ def main():
     ap.add_argument("--out", default="results/module_b", help="output folder")
     ap.add_argument("--only-ok", action="store_true",
                     help="only rectify photos that pass Module A's quality check")
+    ap.add_argument("--enhance", default=DEFAULT_ENHANCE, choices=ENHANCE_MODES,
+                    help="enhancement for enhanced/: none, shadow, full (CLAHE), auto (default)")
     ap.add_argument("--quality", type=int, default=95, help="JPEG quality (1-100)")
     args = ap.parse_args()
 
@@ -48,7 +51,7 @@ def main():
     errors = []
     for photo in photos:
         try:
-            res = process(load_image(photo), require_quality=args.only_ok)
+            res = process(load_image(photo), require_quality=args.only_ok, enhance_mode=args.enhance)
         except Exception as e:  # noqa: BLE001  one bad photo must not stop the batch
             print(f"{photo.name:30s} ERROR  {type(e).__name__}: {e}")
             errors.append(photo.name)
@@ -89,6 +92,7 @@ def main():
           f"品質未通過但仍有校正 {counts['retake_but_rectified']} 張，"
           f"品質未通過而略過 {counts['skipped']} 張，"
           f"找不到藥袋 {counts['no_bag']} 張")
+    print(f"光線改善模式：{args.enhance}")
     print(f"給 OCR 用：{out_dir / 'enhanced'}/   清單：{out_dir / 'manifest.csv'}")
     if counts["retake_but_rectified"]:
         print("提醒：品質未通過的照片也有校正，請看 manifest.csv 的 status 欄，"

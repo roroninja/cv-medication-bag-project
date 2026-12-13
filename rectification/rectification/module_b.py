@@ -9,10 +9,11 @@ Public interface:
     rectify(image, corners, long_side=1600, margin=0.02, aspect="auto")
         -> (rectified BGR image, H 3x3 homography, info dict)
 
-    enhance(image) -> BGR image
-        Illumination flattening (removes shadows / uneven light) + CLAHE.
+    enhance(image, mode="auto") -> BGR image
+        mode: "none", "shadow" (shadow removal + global contrast),
+              "full" (shadow removal + CLAHE), "auto" ("shadow" only if the light is uneven).
 
-    process(image, use_enhance=True) -> dict
+    process(image, use_enhance=True, enhance_mode="auto") -> dict
         Runs Module A's check_quality, then rectify (+ enhance).
 
 CV methods used (for the report):
@@ -167,18 +168,62 @@ def flatten_illumination(image):
     return out
 
 
-def enhance(image, clahe_clip=2.0):
-    """Illumination flattening, then local contrast enhancement on the L channel."""
-    flat = flatten_illumination(image)
-    lab = cv2.cvtColor(flat, cv2.COLOR_BGR2LAB)
-    lab[..., 0] = cv2.createCLAHE(clipLimit=clahe_clip, tileGridSize=(8, 8)).apply(lab[..., 0])
+ENHANCE_MODES = ("none", "shadow", "full", "auto")
+DEFAULT_ENHANCE = "shadow"   # change after comparing the modes with evaluate_rectification.py
+UNEVEN_LIGHT = 1.20        # "auto": flatten only when the brightest / darkest paper area exceeds this
+
+
+def illumination_ratio(image):
+    """How uneven the light on the paper is: bright / dark percentile of the
+    estimated paper brightness (1.0 = perfectly even)."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    small = cv2.resize(gray, (64, int(64 * gray.shape[0] / gray.shape[1])), interpolation=cv2.INTER_AREA)
+    background = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    lo, hi = np.percentile(background, [5, 95])
+    return float(hi / max(lo, 1.0))
+
+
+def stretch_contrast(image, low=1, high=99):
+    """Global (not local) contrast stretch: the same mapping for the whole image,
+    so paper texture and creases are not amplified more than the text."""
+    lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+    L = lab[..., 0]
+    lo, hi = np.percentile(L, [low, high])
+    if hi - lo > 10:
+        lab[..., 0] = np.clip((L.astype(np.float32) - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+
+def enhance(image, mode=DEFAULT_ENHANCE, clahe_clip=2.0):
+    """Improve a rectified bag for OCR.
+
+    mode:
+      "none"    no change
+      "shadow"  remove shadows / uneven light, then a global contrast stretch.
+                No local contrast enhancement, so creases are not amplified.
+      "full"    remove shadows, then CLAHE (local contrast). Strongest; it also
+                amplifies creases and paper texture on crumpled bags.
+      "auto"    "shadow" when the light on the bag is uneven, otherwise "none".
+    """
+    if mode == "none":
+        return image.copy()
+    if mode == "auto":
+        return enhance(image, "shadow" if illumination_ratio(image) > UNEVEN_LIGHT else "none")
+    flat = flatten_illumination(image)
+    if mode == "shadow":
+        return stretch_contrast(flat)
+    if mode == "full":
+        lab = cv2.cvtColor(flat, cv2.COLOR_BGR2LAB)
+        lab[..., 0] = cv2.createCLAHE(clipLimit=clahe_clip, tileGridSize=(8, 8)).apply(lab[..., 0])
+        return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    raise ValueError(f"unknown enhance mode {mode!r}, use one of {ENHANCE_MODES}")
 
 
 # ---------------------------------------------------------------------------
 # Full step: Module A -> Module B
 # ---------------------------------------------------------------------------
-def process(image, use_enhance=True, require_quality=False, **rectify_kwargs):
+def process(image, use_enhance=True, require_quality=False, enhance_mode=DEFAULT_ENHANCE,
+            **rectify_kwargs):
     """Run Module A, then rectify (and enhance) the bag.
 
     require_quality=False rectifies whenever corners were found, even if Module A
@@ -192,7 +237,8 @@ def process(image, use_enhance=True, require_quality=False, **rectify_kwargs):
         return out
     rect, H, info = rectify(image, result["corners"], **rectify_kwargs)
     out.update(rectified=rect, H=H, info=info,
-               enhanced=enhance(rect) if use_enhance else None)
+               enhanced=enhance(rect, enhance_mode) if use_enhance else None)
+    info["enhance_mode"] = enhance_mode
     return out
 
 

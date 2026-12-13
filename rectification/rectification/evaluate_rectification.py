@@ -5,7 +5,9 @@ enhancement help? Compares, for every photo:
     original     the photo as taken (resized to the same long side)
     rect_naive   rectified, aspect ratio from average side lengths
     rectified    rectified, aspect ratio from Zhang & He (module_b default)
-    enhanced     rectified + illumination flattening + CLAHE
+    shadow       rectified + shadow removal + global contrast stretch
+    clahe        rectified + shadow removal + CLAHE (local contrast)
+    auto         "shadow" when the light on the bag is uneven, otherwise rectified
 
 Metrics (each one is reported only when its ground truth exists):
 
@@ -18,6 +20,9 @@ Metrics (each one is reported only when its ground truth exists):
     skew_mean         mean |angle| of text lines in degrees (0 = horizontal)
     skew_std          spread of text-line angles (perspective makes lines converge)
   OCR                 (needs an OCR engine; CER/recall need <name>.txt)
+    field_recall      share of gt.json fields found in the OCR text (--gt gt.json)
+    name_recall       ... drug-name fields only (generic, en, zh)
+    usage_recall      ... usage fields only (freq, timing, dose, total, days)
     n_chars, conf     number of characters read, mean confidence
     cer               character error rate vs. ground-truth text (lower is better)
     line_recall       share of ground-truth lines found (similarity >= 0.8)
@@ -25,12 +30,13 @@ Metrics (each one is reported only when its ground truth exists):
 Usage:
     python evaluate_rectification.py --images data/real --out results/rectify
     python evaluate_rectification.py --images data/real --out results/rectify --ocr none
+    python evaluate_rectification.py --images test_images --out results/real --gt gt.json
 
 Outputs:
     results.csv     one row per photo and variant
     summary.csv     mean per variant
     summary.png     bar charts for the report
-    vis/<name>.jpg  original with detected (green) / true (magenta) outline | rectified | enhanced
+    vis/<name>.jpg  original with detected (green) / true (magenta) outline | rectified | shadow | clahe
 """
 
 import argparse
@@ -48,9 +54,9 @@ import numpy as np
 from module_a import check_quality, load_image
 from module_b import enhance, order_corners, rectify
 
-LONG_SIDE = 1600
+LONG_SIDE = 1600   # can be changed with --long-side
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-VARIANTS = ["original", "rect_naive", "rectified", "enhanced"]
+VARIANTS = ["original", "rect_naive", "rectified", "shadow", "clahe", "auto"]
 
 
 # ---------------------------------------------------------------------------
@@ -58,7 +64,19 @@ VARIANTS = ["original", "rect_naive", "rectified", "enhanced"]
 # ---------------------------------------------------------------------------
 class TesseractOCR:
     def __init__(self, lang):
+        import shutil
         import pytesseract
+        if shutil.which("tesseract") is None:
+            # Not on PATH (e.g. a new Windows command window): try the usual install folders
+            for exe in (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+                        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+                        str(Path.home() / "AppData/Local/Programs/Tesseract-OCR/tesseract.exe")):
+                if Path(exe).exists():
+                    pytesseract.pytesseract.tesseract_cmd = exe
+                    break
+            else:
+                raise SystemExit("找不到 Tesseract：請先安裝（UB-Mannheim 版，勾選 Chinese (Traditional)），"
+                                 "或改用 --ocr rapidocr / --ocr none")
         self.pt, self.lang = pytesseract, lang
 
     def __call__(self, img):
@@ -129,6 +147,72 @@ def ocr_metrics(lines, gt_lines):
             if g and max((difflib.SequenceMatcher(None, g, f).ratio() for f in found), default=0) >= 0.8:
                 hits += 1
         m["line_recall"] = round(hits / max(sum(1 for g in gt_lines if g.strip()), 1), 4)
+    return m
+
+
+# ---------------------------------------------------------------------------
+# Field ground truth (gt.json)
+# ---------------------------------------------------------------------------
+NAME_FIELDS = ("generic", "en", "zh")                       # drug names
+USAGE_FIELDS = ("freq", "timing", "dose", "total", "days")  # what the reminder needs
+FIELD_TOLERANCE = 0.2   # a field counts as read if at most 20% of its characters differ
+
+
+def load_field_gt(path):
+    """gt.json -> {photo stem: [(field name, printed text), ...]}.
+
+    Only the printed text of each drug ("drugs" -> "printed") is used: that is what
+    OCR can read. Photos marked "dup_of" (same bag photographed twice) are skipped."""
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    gt = {}
+    for key, entry in data.items():
+        if not isinstance(entry, dict) or entry.get("dup_of"):
+            continue
+        fields = []
+        for drug in entry.get("drugs", []):
+            for name, values in (drug.get("printed") or {}).items():
+                for v in values if isinstance(values, list) else [values]:
+                    if isinstance(v, str) and normalize_field(v):
+                        fields.append((name, v))
+        if fields:
+            gt[Path(key).stem.lower()] = fields
+    return gt
+
+
+def normalize_field(t):
+    t = unicodedata.normalize("NFKC", t).lower()
+    return re.sub(r"[\s:：,，、。.()（）]+", "", t)
+
+
+def substring_distance(needle, hay):
+    """Smallest edit distance between needle and any substring of hay (Sellers)."""
+    if not needle:
+        return 0
+    prev = [0] * (len(hay) + 1)
+    for i, c in enumerate(needle, 1):
+        cur = [i] + [0] * len(hay)
+        for j, h in enumerate(hay, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (c != h))
+        prev = cur
+    return min(prev)
+
+
+def field_metrics(lines, fields):
+    """Share of ground-truth fields found in the OCR text (fuzzy substring match)."""
+    hay = normalize_field("".join(t for t, _ in lines))
+    found = {}
+    for name, value in fields:
+        v = normalize_field(value)
+        ok = substring_distance(v, hay) <= int(FIELD_TOLERANCE * len(v))
+        found.setdefault(name, []).append(ok)
+    def rate(names):
+        hits = [ok for n in names for ok in found.get(n, [])]
+        return round(sum(hits) / len(hits), 4) if hits else None
+    m = {"field_recall": rate(list(found))}
+    for key, names in (("name_recall", NAME_FIELDS), ("usage_recall", USAGE_FIELDS)):
+        r = rate(names)
+        if r is not None:
+            m[key] = r
     return m
 
 
@@ -214,10 +298,13 @@ def plot_summary(summary, path):
         import matplotlib.pyplot as plt
     except ImportError:
         return False
-    keys = [k for k in ("skew_mean", "cer", "line_recall", "conf") if any(k in r for r in summary)]
+    keys = [k for k in ("skew_mean", "field_recall", "usage_recall", "cer", "conf")
+            if any(k in r for r in summary)]
     if not keys:
         return False
     names = {"skew_mean": "Mean text-line angle (deg, lower is better)",
+             "field_recall": "Fields read correctly (higher is better)",
+             "usage_recall": "Usage fields read correctly (higher is better)",
              "cer": "Character error rate (lower is better)",
              "line_recall": "Line recall (higher is better)",
              "conf": "Mean OCR confidence (higher is better)"}
@@ -239,10 +326,13 @@ def plot_summary(summary, path):
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
-def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save_vis=True):
+def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save_vis=True, gt_json=None):
     images_dir, out_dir = Path(images_dir), Path(out_dir)
     (out_dir / "vis").mkdir(parents=True, exist_ok=True)
     ocr = make_ocr(ocr_name, lang)
+    field_gt = load_field_gt(gt_json) if gt_json else {}
+    if gt_json:
+        print(f"gt.json: {len(field_gt)} photos with field answers")
     photos = sorted(p for p in images_dir.iterdir() if p.suffix.lower() in IMAGE_EXT)
     if not photos:
         raise SystemExit(f"{images_dir} 裡沒有照片")
@@ -252,6 +342,7 @@ def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save
         image = load_image(photo)
         gt_txt = photo.with_suffix(".txt")
         gt_lines = gt_txt.read_text(encoding="utf-8").splitlines() if gt_txt.exists() else None
+        gt_fields = field_gt.get(photo.stem.lower())
         gt_json = photo.with_name(photo.stem + ".corners.json")
         gt = json.loads(gt_json.read_text(encoding="utf-8")) if gt_json.exists() else {}
         gt_corners = order_corners(gt["corners"]) if gt.get("corners") else None
@@ -276,9 +367,10 @@ def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save
             variants["rectified"], _, info["rectified"] = rectify(image, corners, long_side=LONG_SIDE)
             base["rectify_ms"] = round(1000 * (time.time() - t0) / 2, 1)
             t0 = time.time()
-            variants["enhanced"] = enhance(variants["rectified"])
-            base["enhance_ms"] = round(1000 * (time.time() - t0), 1)
-            info["enhanced"] = info["rectified"]
+            for v, mode in (("shadow", "shadow"), ("clahe", "full"), ("auto", "auto")):
+                variants[v] = enhance(variants["rectified"], mode)
+                info[v] = info["rectified"]
+            base["enhance_ms"] = round(1000 * (time.time() - t0) / 3, 1)
 
         for name in VARIANTS:
             if name not in variants:
@@ -293,15 +385,19 @@ def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save
             row.update(skew_metrics(img))
             if ocr is not None:
                 t0 = time.time()
-                row.update(ocr_metrics(ocr(img), gt_lines))
+                lines = ocr(img)
+                row.update(ocr_metrics(lines, gt_lines))
+                if gt_fields:
+                    row.update(field_metrics(lines, gt_fields))
                 row["ocr_ms"] = round(1000 * (time.time() - t0), 1)
             rows.append(row)
 
         if save_vis:
-            panels = [(variants[k], k) for k in ("rectified", "enhanced") if k in variants]
+            panels = [(variants[k], k) for k in ("rectified", "shadow", "clahe") if k in variants]
             cv2.imwrite(str(out_dir / "vis" / f"{photo.stem}.jpg"),
                         side_by_side(image, corners, gt_corners, panels), [cv2.IMWRITE_JPEG_QUALITY, 85])
-        msg = " ".join(f"{r['variant']}:cer={r.get('cer', '-')}" for r in rows if r["photo"] == photo.name)
+        key = "field_recall" if gt_fields else "cer"
+        msg = " ".join(f"{r['variant']}:{key}={r.get(key, '-')}" for r in rows if r["photo"] == photo.name)
         print(f"{photo.name}: {base['detect_method']} ok={a['quality_ok']} {msg}")
 
     # results.csv
@@ -317,7 +413,8 @@ def evaluate(images_dir, out_dir, ocr_name="tesseract", lang="chi_tra+eng", save
     # so every variant is compared on the same photos
     found = {r["photo"] for r in rows if r["variant"] == "rectified"}
     metric_keys = ["corner_err_pct", "iou", "aspect_err_pct", "skew_mean", "skew_std",
-                   "n_chars", "conf", "cer", "line_recall", "ocr_ms"]
+                   "n_chars", "conf", "cer", "line_recall",
+                   "field_recall", "name_recall", "usage_recall", "ocr_ms"]
     summary = []
     for v in VARIANTS:
         sel = [r for r in rows if r["variant"] == v and r["photo"] in found]
@@ -354,8 +451,12 @@ def main():
     ap.add_argument("--ocr", default="tesseract", choices=["tesseract", "rapidocr", "none"])
     ap.add_argument("--lang", default="chi_tra+eng", help="Tesseract languages")
     ap.add_argument("--no-vis", action="store_true")
+    ap.add_argument("--long-side", type=int, default=LONG_SIDE,
+                    help="long side in pixels of every variant (try 1600 vs 2400)")
+    ap.add_argument("--gt", help="gt.json with printed field answers (drugs -> printed)")
     args = ap.parse_args()
-    evaluate(args.images, args.out, args.ocr, args.lang, not args.no_vis)
+    globals()["LONG_SIDE"] = args.long_side
+    evaluate(args.images, args.out, args.ocr, args.lang, not args.no_vis, args.gt)
 
 
 if __name__ == "__main__":
