@@ -17,6 +17,9 @@ _PII_HINTS = re.compile(
 )
 _PHONE = re.compile(r'(?:09\d{8}|0[2-8][- ]?\d{6,8})')
 _LONG_ID = re.compile(r'(?<!\w)[A-Z][12]\d{8}(?!\w)|(?<!\d)\d{8,}(?!\d)', re.I)
+# D adds "每次" itself (d_review.template_sentence, d_reminder.reminder_text) and its
+# samples use bare amounts ("1 顆"), so the projection sends "1粒", not "每次1粒".
+_DOSE_PREFIX = re.compile(r'^(?:每次|一次|每回)\s*[:：]?\s*(?:服用|使用)?\s*')
 
 
 def _as_text(group: dict[str, Any], field: str) -> str | None:
@@ -29,6 +32,8 @@ def _as_text(group: dict[str, Any], field: str) -> str | None:
     # in the local D preview, and make the review issue visible.
     if len(value) > 85 or _PII_HINTS.search(value) or _PHONE.search(value) or _LONG_ID.search(value):
         return None
+    if field == 'dose':
+        value = _DOSE_PREFIX.sub('', value) or value
     return value
 
 

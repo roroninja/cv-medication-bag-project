@@ -16,12 +16,29 @@ from typing import Any
 ROW_NAME = re.compile(r"^\s*(?P<row>[1-9]\d?)\s*(?:[.．、)]\s*)?(?P<name>[A-Za-z\u4e00-\u9fff][^\n]{2,})$")
 ROUTE = re.compile(r"口服|外用|吸入|舌下(?:含服)?|滴眼|點眼|鼻噴|直腸(?:給藥)?|注射", re.I)
 INSTRUCTION = re.compile(r"^(?:口服|外用|吸入|舌下(?:含服)?|滴眼|點眼|鼻噴|每次|每日|每天|一日|一天|需要時|必要時|睡前|飯前|飯後|早晚)", re.I)
-PRN = re.compile(r"需要時|必要時|\bP\.?R\.?N\.?\b", re.I)
-FREQUENCY = re.compile(r"(?:每日|每天|一天|一日)\s*(?:[一二三四五六七八九十]|\d+)\s*次|每\s*\d+\s*小時|每\s*\d+\s*次", re.I)
-DOSE = re.compile(r"(?:每次|一次|每回)\s*(?:服用|使用)?\s*(?:\d+(?:\.\d+)?|半)\s*(?:錠|顆|粒|包|片|滴|支|毫升|ml|mL)", re.I)
-DURATION = re.compile(r"(?:共|給藥天數\s*[:：]?|給藥天份\s*[:：]?)\s*\d{1,3}\s*(?:天|日|天份|日份)", re.I)
-QUANTITY = re.compile(r"共\s*\d+(?:\.\d+)?\s*(?:錠|顆|粒|包|片|瓶|支|袋|盒|ml|mL)", re.I)
-TIMING = re.compile(r"(?:睡前|飯前|飯後|空腹|早晚|早餐後|午餐後|晚餐後|早上|中午|晚上|三餐後)", re.I)
+PRN = re.compile(r"需要時|必要時|\bP\.?R\.?N\.?\b|\bas\s+needed\b"
+                 # conditional use only with a usage verb right after it ("發燒時...使用1粒");
+                 # a warning such as "肌肉疼痛時，務必告知醫師" is NOT as-needed use
+                 r"|(?:發燒|發熱|疼痛|頭痛|失眠|咳嗽|不適|氣喘|噁心|嘔吐|便祕|腹瀉)時[^，,。；;]{0,12}?(?:使用|服用|吃|塗抹|點用)", re.I)
+FREQUENCY = re.compile(
+    r"(?:每日|每天|[一1]\s*天|[一1]\s*日)\s*(?:[一二三四五六七八九十]|\d+)\s*次|每\s*\d+\s*小時|每\s*\d+\s*次"
+    # 每日3餐後 / 一天三餐飯前: N meals a day means N times a day
+    r"|(?:每日|每天|一天|一日)\s*(?:[一二三四]|[1-4])\s*餐\s*飯?\s*[前後中]?"
+    r"|每(?:晚|早|晨)", re.I)
+# Fallback wording only: an explicit "每日N次" style frequency on the bag wins.
+#   English (three times a day, BID) and time-of-day lists (早、晚使用 = twice a day,
+#   早、午、晚 = three times a day) that do not state a count.
+FREQUENCY_FALLBACK = re.compile(
+    r"\b(?:once|twice|(?:three|four|[1-4])\s+times)\s+(?:a|per|each)\s+day\b"
+    r"|\bevery\s+\d+\s+hours?\b|\b(?:QD|BID|TID|QID|Q\d{1,2}H)\b"
+    r"|早\s*[、,，及和]?\s*午\s*[、,，及和]?\s*晚(?:\s*[、,，及和]?\s*睡前)?\s*(?:各)?\s*(?:使用|服用|一次|各一次)"
+    r"|早\s*[、,，及和]?\s*晚\s*(?:各)?\s*(?:使用|服用|一次|各一次)", re.I)
+FREQUENCY_EN = FREQUENCY_FALLBACK  # backwards-compatible name
+DOSE = re.compile(r"(?:每次|一次|每回)\s*[:：]?\s*(?:服用|使用)?\s*(?:\d+(?:\.\d+)?|半)\s*(?:錠|顆|粒|包|片|滴|支|毫升|ml|mL|噴|吸|單位|cc)", re.I)
+DURATION = re.compile(r"(?:共|給藥天數\s*[:：]?|給藥天份\s*[:：]?|(?:處方|用藥|給藥)?(?:天數|日數)\s*[】\]]?\s*[:：]?)\s*\d{1,3}\s*(?:天|日|天份|日份)"
+                      r"|(?<![\d/.])\d{1,3}\s*(?:天份|日份)", re.I)
+QUANTITY = re.compile(r"(?:共|(?:發藥量|總量|總數量|數量|藥量)\s*[:：]?)\s*\d+(?:\.\d+)?\s*(?:錠|顆|粒|包|片|瓶|支|袋|盒|罐|條|ml|mL)", re.I)
+TIMING = re.compile(r"(?:睡前|飯前|飯後|空腹|早晚|早餐後|午餐後|晚餐後|早上|中午|晚上|三餐後|[一二三四1-4]?餐\s*[前後中]|隨餐)", re.I)
 # An OCR line can contain name + route + numeric dose (e.g. row 6 of 015.jpg).
 ROUTE_BOUNDARY = re.compile(r"\s+(?=口服\s*[（(]?ORAL|外用\s*[（(]?|口服[（(]|口服\s+\d)", re.I)
 # Merely matching a numeric column value is not enough to infer dose units.
@@ -361,7 +378,18 @@ def _v2_feed(group: dict[str, Any], line: dict[str, Any]) -> None:
     ):
         match = regex.search(text)
         if match:
-            _record(group, field, match.group(0), lid)
+            found = match.group(0)
+            if field in ('duration', 'total_quantity'):
+                # keep the amount, drop a printed label: "【天數】28天" / "發藥量：84粒" -> "28天" / "84粒"
+                found = re.sub(r'^[^\d共]*', '', found) or found
+            current = group[field]['value']
+            if field == 'frequency' and current and FREQUENCY_FALLBACK.fullmatch(current):
+                group[field] = _evidence(found.strip(), [lid])  # explicit wording wins
+            else:
+                _record(group, field, found, lid)
+    fallback = FREQUENCY_FALLBACK.search(text)
+    if fallback and group['frequency']['value'] is None:
+        _record(group, 'frequency', fallback.group(0), lid)
     if re.search(r'\bORAL\b', text, re.I) and group['route']['value'] is None:
         _record(group, 'route', 'ORAL', lid)
     if PRN.search(text):
@@ -378,9 +406,29 @@ def _v2_feed(group: dict[str, Any], line: dict[str, Any]) -> None:
 # clearance. Strong negative cases are intentionally left for human review.
 _V3_MAX_NUMBERED_ROWS = 12
 _V3_LABEL = re.compile(
-    r'^\s*(?:學名含量|學名|成份名|成分名|商品名|英文藥名|中文藥名|中文名|'
-    r'藥品名稱(?:/廠牌)?|藥名)\s*[:：]?\s*(.*)$', re.I,
+    r'^\s*(?:學名含量|學名|主?成[份分]名稱?|商品名稱?|英文藥名|中文藥名|中文品名|中文名稱?|英文名稱?|'
+    r'藥品名稱(?:/廠牌)?|藥品名|藥名(?:與含量)?|品名|Drug\s*Name|Generic\s*Name)'
+    r'(?:\s*[（(][A-Za-z &/]+[)）])?\s*[:：]?\s*(.*)$', re.I,
 )
+# OCR often splits a label into two boxes: "藥" + "名：xxx".
+_V3_SPLIT_LABEL_TAIL = re.compile(r'^\s*名\s*[:：]\s*(.*)$')
+_V3_SPLIT_LABEL_HEAD = re.compile(r'^\s*藥(?:品)?\s*$')
+# Printed column / field titles are never medication names.
+_V3_FIELD_HEADER = re.compile(
+    r'^(?:Medication(?:\s+and\s+content)?|Drug\s*name|Generic\s*name|Trade\s*name(?:/Brand)?|'
+    r'Brand|Quantity|Total\s+Quantity|Unit|Days?(?:\(s\))?|Duration|Appearance|Indications?|'
+    r'Dosage|Administration|Usage(?:\s+and\s+dosage)?|Side\s+effects?|Warnings?|Precautions?|'
+    r'Physician|Pharmacist|Storage|Use\s+before|Clinical\s+uses?|Name|Content|'
+    r'總量|單位|天數|數量|外觀|用法|用量|用途|含量)$', re.I,
+)
+# Text after these words in a labelled value is packaging/brand/claim data.
+_V3_VALUE_STOP = re.compile(
+    r'\s*[-－]?\s*(?:申報|廠牌|成[份分]\s*[:：]|總量|數量|Quantity\b|領藥|Brand\s*[:：]'
+    # product code in brackets, or a company name ("新加坡商…", "…股份有限公司")
+    r'|[(（]\d{4,}[)）]|新加坡商|美商|德商|英商|日商|瑞士商|法商|荷商|韓商|(?:股份)?有限公司)', re.I)
+_V3_LABELLED_OK = re.compile(
+    r'[A-Za-z]{3,}|\d+(?:\.\d+)?\s*(?:mg|mcg|μg|g|ml|毫克|公克|毫升|IU)'
+    r'|錠|膠囊|劑|眼藥水|點眼液|懸浮液|凝膠|藥膏|乳膏|軟膏|貼片|糖漿|口服液', re.I)
 _V3_PRIVATE = re.compile(
     r'姓名|患者|病患|病人|病歷|健保|身分證|出生|生日|年齡|性別|'
     r'地址|住址|電話|手機|調劑|審核藥師|醫師|醫院|藥局|領藥|'
@@ -389,8 +437,8 @@ _V3_PRIVATE = re.compile(
 )
 _V3_CHINESE_DRUG = re.compile(
     r'^(?=.{3,55}$)[\u4e00-\u9fffA-Za-z0-9【】()./\-\s%]+'
-    r'(?:錠|膠囊|眼藥水|點眼液|眼用懸浮液|藥膏|口服液)'
-    r'(?:\d+(?:\.\d+)?\s*(?:毫克|mg|ml|mL))?$', re.I,
+    r'(?:錠|膠囊|眼藥水|點眼液|眼用懸浮液|藥膏|口服液|吸入劑|噴劑|噴霧劑|懸液劑|凝膠|乳膏|軟膏|栓劑|貼片|糖漿)'
+    r'(?:\s*\d+(?:\.\d+)?\s*(?:毫克|mg|ml|mL))?(?:\s*[（(][^（()）]{1,20}[)）])?$', re.I,
 )
 _V3_LATIN_DRUG = re.compile(
     r'^(?=.{3,70}$)[A-Za-z][A-Za-z0-9+./\- ]*'
@@ -403,6 +451,9 @@ _V3_NAME_STOP = re.compile(
 )
 
 
+_V3_NOT_NAME = re.compile(r'^(?:共|每|一次|約|總量|發藥量)|^[<\[].*[>\]]$')
+
+
 def _v3_simple_name(text: str, *, labelled: bool = False) -> str | None:
     """Only clearly medication-shaped strings enter a fallback candidate.
 
@@ -410,6 +461,8 @@ def _v3_simple_name(text: str, *, labelled: bool = False) -> str | None:
     """
     text = re.sub(r'\s+', ' ', text).strip(' ：:，,')
     if not text or len(text) > 90 or _V3_PRIVATE.search(text):
+        return None
+    if _V3_NOT_NAME.search(text) or DOSE.search(text) or QUANTITY.search(text):
         return None
     if _V3_NAME_STOP.fullmatch(text) or _OCR_MOJIBAKE.search(text):
         return None
@@ -423,6 +476,42 @@ def _v3_simple_name(text: str, *, labelled: bool = False) -> str | None:
     if labelled and re.fullmatch(r'[A-Za-z][A-Za-z0-9./\- ]{2,45}', text):
         return text
     return None
+
+
+def _v3_clean_value(text: str) -> str:
+    """Normalize OCR spacing and cut trailing packaging/brand data from a value."""
+    text = re.sub(r'(\d)\.\s+(\d)', r'\1.\2', text)      # "2. 5mcg" -> "2.5mcg"
+    text = _V3_VALUE_STOP.split(text, 1)[0]
+    text = re.sub(r'^[#*★☆●○•\s]+', '', text)
+    text = re.sub(r'^\d(?=[A-Z][a-z]{2,})', '', text)        # "1Telowsin" <- "】Telowsin"
+    return re.sub(r'\s+', ' ', text).strip(' ,，;；:：-－#/')
+
+
+def _v3_unbracket_label(text: str) -> str:
+    """'【 藥 名 】Telowsin' / '[藥品名稱] X' -> '藥名：Telowsin' / '藥品名稱：X'."""
+    m = re.match(r'^\s*[【\[]\s*((?:[\u4e00-\u9fff]\s*){2,6}?)\s*[】\]]\s*(.*)$', text)
+    if not m:
+        return text
+    return re.sub(r'\s+', '', m.group(1)) + '：' + m.group(2)
+
+
+def _v3_labelled_name(text: str) -> str | None:
+    """A value printed right after a medication-name label.
+
+    The label is strong evidence, so a wider shape is accepted than for free
+    text, but field titles, personal-data fields and text without any
+    medication-like token (Latin word, strength or dosage form) are rejected.
+    """
+    text = _v3_clean_value(text)
+    if not text or len(text) > 80 or _V3_FIELD_HEADER.fullmatch(text):
+        return None
+    if _V3_NOT_NAME.search(text) or DOSE.search(text) or QUANTITY.search(text):
+        return None
+    if _V3_PRIVATE.search(text) or _V3_NAME_STOP.fullmatch(text) or _OCR_MOJIBAKE.search(text):
+        return None
+    if _V3_LABEL.match(text):
+        return None
+    return text if _V3_LABELLED_OK.search(text) else None
 
 
 def _v3_is_reliable_numbered(candidates: dict[int, list[tuple[dict[str, Any], str]]]) -> bool:
@@ -479,30 +568,61 @@ def _v3_unstructured(originals: list[dict[str, Any]], *, had_spurious_rows: bool
     # OCR output can read columns in a non-linear order; use a limited window
     # after explicit name labels, not a blanket next-line assumption.
     name_candidates: list[tuple[str, int, float]] = []
+
+    def label_value(index: int, item: dict[str, Any]) -> str | None:
+        """Value text if this item is a medication-name label, else None."""
+        label = _V3_LABEL.match(_v3_unbracket_label(item['text']))
+        if label:
+            return label.group(1)
+        tail = _V3_SPLIT_LABEL_TAIL.match(item['text'])
+        if tail:
+            height = item['rect'][3] - item['rect'][1]
+            for other in originals:
+                if (other is not item and _V3_SPLIT_LABEL_HEAD.match(other['text'])
+                        and abs(other['y_mid'] - item['y_mid']) <= max(12.0, .6 * height)
+                        and 0 <= item['rect'][0] - other['rect'][2] <= 3 * height):
+                    return tail.group(1)
+        return None
+
+    def value_near(index: int, item: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+        """Value for a label printed alone: same row to the right, else just below."""
+        height = max(10.0, item['rect'][3] - item['rect'][1])
+        same_row = sorted(
+            (o for o in originals if o is not item
+             and abs(o['y_mid'] - item['y_mid']) <= max(20.0, .8 * height)
+             and o['rect'][0] > item['rect'][2] - 5),
+            key=lambda o: o['rect'][0])
+        below = sorted(
+            (o for o in originals if o is not item
+             and 0 < o['y_mid'] - item['y_mid'] <= 95
+             and item['rect'][0] - 3 * height <= o['rect'][0] <= item['rect'][2] + 6 * height),
+            key=lambda o: o['y_mid'])[:4]
+        for other in same_row[:2] + below:
+            cleaned = _v3_labelled_name(other['text'])
+            if cleaned:
+                return cleaned, other
+        return None
+
     for index, item in enumerate(originals):
-        text = item['text']
-        label = _V3_LABEL.match(text)
-        cleaned = None
-        if label and label.group(1).strip():
-            cleaned = _v3_simple_name(label.group(1), labelled=True)
-        else:
-            cleaned = _v3_simple_name(text)
-        if cleaned is None and label and not label.group(1).strip():
-            for later in originals[index + 1:index + 4]:
-                if later['y_top'] - item['y_top'] > 95:
-                    continue
-                cleaned = _v3_simple_name(later['text'], labelled=True)
-                if cleaned:
-                    name_candidates.append((cleaned, later['id'], later['confidence']))
-                    break
-        elif cleaned:
+        value = label_value(index, item)
+        if value is not None:
+            cleaned = _v3_labelled_name(value) if value.strip() else None
+            if cleaned:
+                name_candidates.append((cleaned, item['id'], item['confidence']))
+                continue
+            found = value_near(index, item)
+            if found:
+                name_candidates.append((found[0], found[1]['id'], found[1]['confidence']))
+            continue
+        cleaned = _v3_simple_name(_v3_clean_value(item['text']))
+        if cleaned and not _V3_FIELD_HEADER.fullmatch(cleaned):
             name_candidates.append((cleaned, item['id'], item['confidence']))
     # Include at most six distinct snippets. In unstructured bags they might
     # represent brand/generic/Chinese names or DIFFERENT medications.
     seen_names: set[str] = set()
     for value, lid, confidence in name_candidates:
         norm = re.sub(r'\s+', '', value).casefold()
-        if norm in seen_names:
+        if any(norm.startswith(n) or n.startswith(norm) for n in seen_names):
             continue
         seen_names.add(norm)
         if group['medication_name']['value'] is None:
@@ -512,11 +632,34 @@ def _v3_unstructured(originals: list[dict[str, Any]], *, had_spurious_rows: bool
             group['additional_name_candidates'].append(_evidence(value, [lid]))
         if len(seen_names) >= 6:
             break
-    for item in originals:
+    def joined_fragments() -> list[dict[str, Any]]:
+        """'每次' + '1粒' or '給藥天份：30' + '天' printed as separate OCR boxes.
+        Only pairs on one row with a small gap, and only if neither box alone
+        yields a field: a fact split by OCR, not two different columns."""
+        fields = (DOSE, FREQUENCY, FREQUENCY_FALLBACK, DURATION, QUANTITY)
+        out = []
+        for a in originals:
+            if any(r.search(a['text']) for r in fields) or _V3_PRIVATE.search(a['text']):
+                continue
+            h = max(10.0, a['rect'][3] - a['rect'][1])
+            right = [b for b in originals if b is not a
+                     and abs(b['y_mid'] - a['y_mid']) <= .6 * h
+                     and 0 <= b['rect'][0] - a['rect'][2] <= 6 * h]
+            if not right:
+                continue
+            b = min(right, key=lambda o: o['rect'][0])
+            if any(r.search(b['text']) for r in fields):
+                continue
+            text = a['text'] + b['text']
+            if any(r.search(text) for r in fields):
+                out.append({**a, 'text': text})
+        return out
+
+    for item in originals + joined_fragments():
         if _V3_PRIVATE.search(item['text']):
             continue
         if (DOSE.search(item['text']) or FREQUENCY.search(item['text']) or
-                DURATION.search(item['text']) or QUANTITY.search(item['text']) or
+                FREQUENCY_FALLBACK.search(item['text']) or DURATION.search(item['text']) or QUANTITY.search(item['text']) or
                 (PRN.search(item['text']) and len(item['text']) < 75) or
                 (ROUTE.search(item['text']) and len(item['text']) < 75)):
             _v2_feed(group, item)
