@@ -17,6 +17,8 @@
 | `score.py` | 計分，輸出 `summary.csv` 和 `score_output.txt` |
 | `build_report.py` | 產生逐張對照報告（原圖、OCR 掃描結果、標準答案並排） |
 | `summary.csv`、`score_output.txt` | 測試結果（OCR 2026-11-07 執行，2026-11-16 用檢查過的標準答案重新計分） |
+| `gt_viz.py` | 把人工檢查過的標準答案畫成 PNG（只讀 `gt.json`，不開任何照片） |
+| `gt_png/` | 標準答案圖（只有文字和統計圖，**不含照片**）：`00_overview.png` 總覽統計、`01_drugs.png` 每種藥一列的總表、`cards/<照片>.png` 每張藥袋一張答案卡 |
 
 ## 怎麼跑
 
@@ -37,6 +39,9 @@ PNG_DIR=detection_png python build_report.py . <variants資料夾> <demo資料�
 #   -> detection_png/<clean|blur|dim|skew>/<引擎>/<照片>.png：左邊照片加偵測框，右邊辨識出的文字
 ANSWER_PNG_DIR=answer_png python build_report.py . <variants資料夾> <demo資料夾>
 #   -> answer_png/<照片>.png：左邊原始照片，右邊標準答案（printed、ticked、meaning、note）
+
+# 標準答案圖（不含照片，可以分享；需要 pillow、matplotlib）
+python gt_viz.py gt.json gt_png
 ```
 
 `SCAN_W` 可調整每半邊的寬度（預設 1000 px）。
