@@ -42,6 +42,9 @@ ANSWER_PNG_DIR=answer_png python build_report.py . <variants資料夾> <demo資�
 
 # 標準答案圖（不含照片，可以分享；需要 pillow、matplotlib）
 python gt_viz.py gt.json gt_png
+
+# 含照片版（左邊原始照片、右邊答案卡，加一張全部藥袋總覽）：只能留在本機
+python gt_viz.py gt.json detection_png/answer_png_v3 tests/test_images
 ```
 
 `SCAN_W` 可調整每半邊的寬度（預設 1000 px）。
@@ -50,7 +53,7 @@ python gt_viz.py gt.json gt_png
 
 - `out/`：OCR 原始輸出文字
 - `report/`：含原始照片的逐張對照報告
-- `detection_png/`、`answer_png/`：匯出的 PNG（含原始照片）
+- `detection_png/`、`answer_png/`、`answer_png_v3/`：匯出的 PNG（含原始照片）
 
 這些資料夾請不要提交或分享。
 

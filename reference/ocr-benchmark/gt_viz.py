@@ -1,9 +1,16 @@
-"""Draw the checked answer keys (gt.json v2) as PNG images, with no photos.
+"""Draw the checked answer keys (gt.json v2) as PNG images.
 
-Reads only gt.json; never opens a bag photo, so the PNGs hold nothing that is
-not already in gt.json.
+Default mode reads only gt.json and never opens a bag photo, so the PNGs hold
+nothing that is not already in gt.json:
 
     python gt_viz.py [gt.json] [out_dir]        (default: ./gt.json, ./gt_png)
+
+Photo mode (LOCAL ONLY: the real photos show personal details; never commit
+or share the output):
+
+    python gt_viz.py gt.json <out_dir> <photo_dir>
+    -> <out_dir>/00_photos.png (all bags with their drug names) and
+       <out_dir>/cards/<photo>.png (photo left, answer card right)
 
 Writes
     00_overview.png   counts: bag layouts, times per day, meal timing, time slots,
@@ -27,6 +34,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 GT = Path(sys.argv[1] if len(sys.argv) > 1 else "gt.json")
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "gt_png")
+PHOTOS = Path(sys.argv[3]) if len(sys.argv) > 3 else None  # photo mode: local only
 FONT = next(f for f in ["C:/Windows/Fonts/msjh.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
                         "/usr/share/fonts/truetype/arphic/uming.ttc"] if Path(f).exists())
 BOLD = next((f for f in ["C:/Windows/Fonts/msjhbd.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"]
@@ -140,9 +148,10 @@ for i, (title, items, cap) in enumerate(panels):
     for s in ("top", "right", "bottom"):
         ax.spines[s].set_visible(False)
     ax.spines["left"].set_color(AXIS)
-fig.savefig(OUT / "00_overview.png", facecolor="white")
+if not PHOTOS:
+    fig.savefig(OUT / "00_overview.png", facecolor="white")
+    print("wrote", OUT / "00_overview.png")
 plt.close(fig)
-print("wrote", OUT / "00_overview.png")
 
 # ------------------------------------------------------------------ PIL helpers
 def F(size, bold=False):
@@ -200,12 +209,21 @@ for i, r in enumerate(rows):
     y += rh
 dr.line([pad, y, W - pad, y], fill=AXIS, width=1)
 dr.text((pad, y + 22), "資料來源：gt.json v2（E 組建立，2026-11-16 人工檢查完成）。本圖只含文字，不含任何照片。", font=F(18), fill=INK2)
-im.save(OUT / "01_drugs.png", optimize=True)
-print("wrote", OUT / "01_drugs.png")
+if not PHOTOS:
+    im.save(OUT / "01_drugs.png", optimize=True)
+    print("wrote", OUT / "01_drugs.png")
 
 # ------------------------------------------------------------------ cards/<photo>.png
 CW = 1000
-font = {"T": F(36, True), "H": F(25, True), "B": F(25), "S": F(21), "N": F(22)}
+PW = 1000  # photo width in photo mode
+
+
+def load_photo(name):
+    from PIL import ImageOps
+    return ImageOps.exif_transpose(Image.open(PHOTOS / name)).convert("RGB")
+
+
+font ={"T": F(36, True), "H": F(25, True), "B": F(25), "S": F(21), "N": F(22)}
 step = {"T": 54, "H": 38, "B": 36, "S": 32, "N": 33, "gap": 14}
 color = {"T": (20, 60, 140), "H": (20, 60, 140), "B": (25, 25, 25), "S": (102, 102, 102), "N": (170, 90, 0)}
 
@@ -247,7 +265,7 @@ for k, v in photos:
         L.append(("gap", ""))
     if v.get("note"):
         L += wrap("N", "備註：" + v["note"])
-    L += [("gap", ""), ("S", "gt.json v2 · 只含文字，不含照片")]
+    L += [("gap", ""), ("S", "gt.json v2 · 含原始照片：僅限本機，勿上傳或分享" if PHOTOS else "gt.json v2 · 只含文字，不含照片")]
     im = Image.new("RGB", (CW, 40 + sum(step[x] for x, _ in L) + 24), "white")
     dr = ImageDraw.Draw(im)
     dr.rectangle([0, 0, 8, im.height], fill=BLUE)
@@ -256,5 +274,35 @@ for k, v in photos:
         if kind != "gap":
             dr.text((40, y), text, font=font[kind], fill=color[kind])
         y += step[kind]
+    if PHOTOS:
+        ph = load_photo(k)
+        ph = ph.resize((PW, round(ph.height * PW / ph.width)))
+        pic = Image.new("RGB", (PW + 8 + CW, max(ph.height, im.height)), (235, 235, 235))
+        ImageDraw.Draw(pic).rectangle([PW + 8, 0, pic.width, pic.height], fill="white")
+        ImageDraw.Draw(pic).rectangle([PW + 8, 0, PW + 16, pic.height], fill=BLUE)
+        pic.paste(ph, (0, 0))
+        pic.paste(im, (PW + 8, 0))
+        im = pic
     im.save(OUT / "cards" / f"{stem}.png", optimize=True)
 print("wrote", len(photos), "cards in", OUT / "cards")
+
+# ------------------------------------------------------------------ photo mode: 00_photos.png
+if PHOTOS:
+    TW, TH, CAP, NC = 320, 420, 74, 7
+    rows_n = -(-len(photos) // NC)
+    sheet = Image.new("RGB", (40 + NC * (TW + 16), 130 + rows_n * (TH + CAP + 16) + 50), "white")
+    dr = ImageDraw.Draw(sheet)
+    dr.text((40, 30), f"藥袋照片與標準答案（{len(photos)} 張照片）", font=F(34, True), fill=INK)
+    dr.text((40, 80), "含原始照片與個資：僅限本機，勿上傳 GitHub 或分享。", font=F(20), fill=(170, 90, 0))
+    for i, (k, v) in enumerate(photos):
+        x, y = 40 + (i % NC) * (TW + 16), 130 + (i // NC) * (TH + CAP + 16)
+        th = load_photo(k)
+        th.thumbnail((TW, TH))
+        dr.rectangle([x, y, x + TW, y + TH], fill=PAGE)
+        sheet.paste(th, (x + (TW - th.width) // 2, y + (TH - th.height) // 2))
+        names = [(d["printed"].get("zh") or d["printed"].get("en") or ["?"])[0] for d in v["drugs"]]
+        dr.text((x, y + TH + 8), fit(dr, Path(k).stem + ("（重複）" if v.get("dup_of") else ""), F(19, True), TW), font=F(19, True), fill=INK)
+        label = names[0] + (f" 等 {len(names)} 種" if len(names) > 1 else "")
+        dr.text((x, y + TH + 38), fit(dr, label, F(18), TW), font=F(18), fill=INK2)
+    sheet.save(OUT / "00_photos.png", optimize=True)
+    print("wrote", OUT / "00_photos.png")
